@@ -852,6 +852,8 @@ function renderSet(){
     <div class="seg" id="th">${[['auto','Podle systému'],['light','Světlý'],['dark','Tmavý']].map(([v,l])=>`<button data-th="${v}" class="${st.theme===v?'on':''}">${l}</button>`).join('')}</div></div></div></div>
 
   <div class="sec"><h2>Data</h2><div class="list">
+    <button class="act" id="qrOut">Předat do jiného zařízení<small>Ukáže QR kód, který načte druhý telefon</small></button>
+    <button class="act" id="qrIn">Převzít z jiného zařízení<small>Načte QR kód fotoaparátem a nahradí data v tomto telefonu</small></button>
     <button class="act" id="ics">Export do kalendáře (.ics)<small>Všechny směny roku ${cy} pro Google, Apple nebo Outlook kalendář</small></button>
     <button class="act" id="bak">Zálohovat do souboru<small>Směny, poznámky, fondy i nastavení</small></button>
     <button class="act" id="rst">Obnovit ze zálohy<small>Nahradí data v tomto zařízení</small></button>
@@ -867,6 +869,8 @@ function renderSet(){
   V.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{st.narokUnit=b.dataset.u;save();renderSet();});
   V.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{st.theme=b.dataset.th;save();applyTheme();renderSet();});
   document.getElementById('ics').onclick=exportIcs;
+  document.getElementById('qrOut').onclick=qrSend;
+  document.getElementById('qrIn').onclick=qrReceive;
   document.getElementById('bak').onclick=()=>download(`ResqShift-zaloha-${kOf(new Date())}.json`,JSON.stringify(S,null,1),'application/json');
   document.getElementById('rst').onclick=()=>document.getElementById('file').click();
   document.getElementById('file').onchange=importBak;
@@ -924,6 +928,89 @@ function editType(t){
     if(del)del.onclick=async()=>{close();if(!await uiConfirm(`Smazat směnu „${t.name}“?`,used?`Je zadaná u ${used} dnů. Z těch dnů zmizí, poznámky a přesčasy zůstanou.`:'Zatím není zadaná u žádného dne.'))return;
       S.types=S.types.filter(x=>x.id!==t.id);for(const k in S.days){if(S.days[k].t2===t.id)upd(k,{t2:null});if(S.days[k]&&S.days[k].t===t.id)upd(k,{t:null});}save();render();};
   });
+}
+
+/* ── přenos do jiného zařízení přes QR ───────────────────
+   Data se zkomprimují a rozdělí do několika QR kódů, které se na odesílajícím
+   telefonu střídají. Přijímající telefon je čte fotoaparátem, dokud nemá všechny části.
+   Nic se neposílá přes internet. */
+let qrLib=null;
+function loadQR(){return qrLib||(qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='qr.js';sc.onload=()=>typeof qrcode==='function'&&typeof jsQR==='function'?ok():ko();sc.onerror=()=>{qrLib=null;ko();};document.head.appendChild(sc);}));}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function pack(str){const raw=new TextEncoder().encode(str);
+  if(typeof CompressionStream==='function'){const z=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'Z'+b64(z);}
+  return 'R'+b64(raw);}
+async function unpack(t){const u=unb64(t.slice(1));
+  if(t[0]==='Z'){if(typeof DecompressionStream!=='function')throw new Error('nz');return new TextDecoder().decode(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());}
+  return new TextDecoder().decode(u);}
+const QR_CHUNK=500;
+async function qrFrames(){
+  const data=await pack(JSON.stringify(S)),id=Math.random().toString(36).slice(2,6),n=Math.ceil(data.length/QR_CHUNK)||1;
+  return Array.from({length:n},(_,i)=>`RS1|${id}|${i+1}|${n}|${data.slice(i*QR_CHUNK,(i+1)*QR_CHUNK)}`);
+}
+function qrSvg(text){const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),m=4,t=n+2*m;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges" style="width:100%;height:auto;display:block;background:#fff;border-radius:12px"><path d="${d}" fill="#000"/></svg>`;}
+async function qrSend(){
+  try{await loadQR();}catch(e){toast('QR se nepodařilo načíst. Zkus to s internetem.');return;}
+  const fr=await qrFrames(),days=Object.keys(S.days).length;
+  let i=0,timer=null;
+  const close=sheet(`<h3>Předat do jiného zařízení<small>Na druhém telefonu otevři ResqShift → Nastavení → Převzít z jiného zařízení a namiř fotoaparát sem.${fr.length>1?` Kódy se střídají samy (${fr.length} části), drž telefony u sebe, dokud se nenačtou všechny.`:''}</small></h3>
+    <div id="qrBox" style="max-width:320px;margin:0 auto;padding:10px;background:#fff;border-radius:16px"></div>
+    <p class="tip" style="text-align:center" id="qrCnt"></p>
+    <p class="tip">Předá se ${days} zadaných dnů, ${S.types.length} typů směn, fondy a nastavení. Data jdou jen z obrazovky do fotoaparátu, nikam přes internet.</p>
+    <div class="sbtns"><button class="btn" data-x>Hotovo</button></div>`,(s,cl)=>{
+      const box=s.querySelector('#qrBox'),cnt=s.querySelector('#qrCnt');
+      const show=()=>{box.innerHTML=qrSvg(fr[i]);cnt.textContent=fr.length>1?`Část ${i+1} z ${fr.length}`:'';i=(i+1)%fr.length;};
+      show();if(fr.length>1)timer=setInterval(show,700);
+      const stop=()=>{clearInterval(timer);cl();};
+      s.querySelector('[data-x]').onclick=stop;
+      new MutationObserver((_,o)=>{if(!document.body.contains(s)){clearInterval(timer);o.disconnect();}}).observe(document.body,{childList:true});
+    });
+}
+async function qrReceive(){
+  try{await loadQR();}catch(e){toast('QR se nepodařilo načíst. Zkus to s internetem.');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Tento prohlížeč neumí použít fotoaparát.');return;}
+  let stream=null,raf=null,parts={},total=0,fid=null,done=false;
+  const stopCam=()=>{done=true;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());};
+  sheet(`<h3>Převzít z jiného zařízení<small>Na druhém telefonu otevři Nastavení → Předat do jiného zařízení a namiř fotoaparát na QR kód.</small></h3>
+    <div style="position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1"><video id="qrV" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
+      <div style="position:absolute;inset:14%;border:3px solid rgba(255,255,255,.85);border-radius:18px"></div></div>
+    <div class="vmeter" style="margin-top:12px"><i id="qrP" style="width:0;background:var(--ink)"></i></div>
+    <p class="tip" id="qrS">Spouštím fotoaparát…</p>
+    <div class="sbtns"><button class="btn" data-x>Zrušit</button></div>`,async(s,close)=>{
+      const v=s.querySelector('#qrV'),st=s.querySelector('#qrS'),pb=s.querySelector('#qrP');
+      s.querySelector('[data-x]').onclick=()=>{stopCam();close();};
+      new MutationObserver((_,o)=>{if(!document.body.contains(s)){stopCam();o.disconnect();}}).observe(document.body,{childList:true});
+      try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false});}
+      catch(e){st.textContent='Bez přístupu k fotoaparátu to nepůjde. Povol ho v nastavení telefonu pro tuto aplikaci (Safari) a zkus to znovu.';return;}
+      v.srcObject=stream;await v.play().catch(()=>{});
+      st.textContent='Hledám QR kód…';
+      const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let last=0;
+      const tick=async ts=>{
+        if(done)return;raf=requestAnimationFrame(tick);
+        if(ts-last<120||v.readyState<2)return;last=ts;
+        const w=v.videoWidth,h=v.videoHeight;if(!w)return;
+        const sz=Math.min(w,h,900),sx=(w-Math.min(w,h))/2,sy=(h-Math.min(w,h))/2;
+        cv.width=cv.height=sz;cx.drawImage(v,sx,sy,Math.min(w,h),Math.min(w,h),0,0,sz,sz);
+        const r=jsQR(cx.getImageData(0,0,sz,sz).data,sz,sz,{inversionAttempts:'dontInvert'});
+        if(!r||!r.data.startsWith('RS1|'))return;
+        const [,id,i,n,...rest]=r.data.split('|');const chunk=rest.join('|');
+        if(fid!==id){fid=id;parts={};total=+n;}
+        parts[+i]=chunk;const have=Object.keys(parts).length;
+        pb.style.width=(have/total*100)+'%';st.textContent=total>1?`Načteno ${have} z ${total} částí…`:'Načteno';
+        if(have<total)return;
+        stopCam();if(navigator.vibrate)navigator.vibrate(30);
+        let d;try{const txt=await unpack(Array.from({length:total},(_,k)=>parts[k+1]).join(''));d=JSON.parse(txt);if(!d||!Array.isArray(d.types)||typeof d.days!=='object')throw 0;}
+        catch(e){st.textContent='Data se nepodařilo přečíst. Zkus to prosím znovu.';return;}
+        close();
+        const n1=Object.keys(d.days).length,n0=Object.keys(S.days).length;
+        if(!await uiConfirm('Převzít data z druhého zařízení?',`Přijato ${n1} zadaných dnů a ${d.types.length} typů směn. Data v tomto telefonu${n0?` (${n0} dnů)`:''} se nahradí. Vrátit to půjde jen ze zálohy.`,'Převzít'))return;
+        const b=clone(DEF);S={...b,...d,settings:{...b.settings,...(d.settings||{})},fond:d.fond||{}};save();applyTheme();view='cal';render();toast('Data převzata');
+      };
+      raf=requestAnimationFrame(tick);
+    });
 }
 
 /* ── export a záloha ──────────────────────────────────── */
