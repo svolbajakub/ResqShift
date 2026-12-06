@@ -2,7 +2,7 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#EEF0F3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -34,9 +34,15 @@
   --line:#2A2E36; --soft:#22262D; --hol:#FF7A70; --good:#5CC98A; --warn:#F09A5B;
   --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent}
-body{min-height:100vh;padding:env(safe-area-inset-top,0) 0 calc(76px + env(safe-area-inset-bottom,0))}
-body.brushing{padding-bottom:calc(150px + env(safe-area-inset-bottom,0))}
+html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+/* chování aplikace: pevná obrazovka, žádné přiblížení, posouvá se jen obsah pohledu */
+body{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;font-size:16px}
+.topwrap{width:100%;flex:none}
+.view{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+#view-cal{display:flex;flex-direction:column}
+.calwrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
+.calwrap>*{flex:none}
 body.brushing .more{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
@@ -45,26 +51,28 @@ button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:6px}
 
 /* hlavička */
-.top{display:flex;align-items:flex-end;gap:6px;padding:18px 0 12px}
-.ttl{flex:1;min-width:0;line-height:1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.ttl h1{font-family:var(--display);font-weight:800;font-size:40px;letter-spacing:-.03em;text-transform:lowercase}
+.top{display:flex;align-items:center;gap:4px;padding:10px 0 10px}
+.ttl{flex:1;min-width:0;line-height:1;display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}
+.ttl h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,8.6vw,40px);letter-spacing:-.03em;text-transform:lowercase}
 .ttl span{font-family:var(--display);font-weight:500;font-size:20px;color:var(--ink3)}
 .navb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink2)}
 .navb:hover{background:var(--soft)}
 .navb svg{width:22px;height:22px}
-.pill{height:34px;padding:0 13px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:13.5px;margin-bottom:3px}
+.pill{height:34px;padding:0 13px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:13.5px;flex:none}
 
 /* počítadla */
-.stats{background:var(--card);border-radius:18px;padding:14px 16px 12px;margin-bottom:12px;border:1px solid var(--line)}
+.stats{background:var(--card);border-radius:16px;padding:11px 14px 10px;margin-bottom:10px;border:1px solid var(--line)}
+.stats:not(.open) .fondlbl{display:none}
+.stats:not(.open) .bar{margin-bottom:0}
 .fond{display:flex;align-items:baseline;gap:10px;cursor:pointer}
-.fond .big{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fond .big{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .fond .of{color:var(--ink3);font-size:14px;font-variant-numeric:tabular-nums}
 .fond .chev{width:20px;height:20px;fill:none;stroke:var(--ink3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;align-self:center;transition:transform .2s}
 .stats.open .fond .chev{transform:rotate(180deg)}
 .fedit{margin-top:12px;font-size:13px;font-weight:600;color:var(--ink2);padding:6px 10px;border-radius:9px;background:var(--soft)}
 .fond .diff{margin-left:auto;font-weight:600;font-size:13px;padding:3px 9px;border-radius:10px;background:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .diff.plus{color:var(--warn)} .diff.minus{color:var(--ink2)} .diff.zero{color:var(--good)}
-.bar{height:6px;border-radius:3px;background:var(--soft);margin:9px 0 4px;overflow:hidden;position:relative}
+.bar{height:6px;border-radius:3px;background:var(--soft);margin:7px 0 4px;overflow:hidden;position:relative}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:3px}
 .bar b{position:absolute;top:0;bottom:0;background:var(--warn);border-radius:0 3px 3px 0}
 .fondlbl{font-size:12px;color:var(--ink3);display:flex;justify-content:space-between}
@@ -76,8 +84,8 @@ button{cursor:pointer;border:0;background:none}
 .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}
 .dow span{text-align:center;font-size:11.5px;font-weight:600;color:var(--ink3)}
 .dow span:nth-child(n+6){color:var(--ink2)}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.day{position:relative;aspect-ratio:1/1.22;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .08s}
+.grid{flex:1 1 auto!important;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(var(--rows,6),minmax(44px,1fr));gap:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.day{position:relative;min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .08s}
 .day:active{transform:scale(.95)}
 .day.blank{background:transparent;border-color:transparent;cursor:default}
 .day.we:not(.has){background:var(--soft);border-color:transparent}
@@ -95,10 +103,14 @@ button{cursor:pointer;border:0;background:none}
 .hint{font-size:12px;color:var(--ink3);text-align:center;margin:10px 0 0}
 
 /* detail dne */
-.detail{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-top:12px;padding:14px 16px}
-.dh{display:flex;align-items:flex-start;gap:10px}
-.dh h2{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:-.01em;line-height:1.15}
-.dh small{display:block;font-size:12.5px;color:var(--hol);margin-top:2px;font-weight:500}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:11px 12px}
+.dh{display:flex;align-items:center;gap:10px}
+.dh h2{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.2}
+.dh small{font-size:12px;color:var(--hol);font-weight:500}
+.dh .t{flex:1;min-width:0}
+.dh .sub{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh .sw{width:42px;height:42px;font-size:16px;cursor:pointer}
+.dh .sw.empty{font-family:var(--body);font-weight:400;font-size:22px;color:var(--ink3)}
 .dh .pill{margin:0 0 0 auto;flex:none}
 .dshift{display:flex;align-items:center;gap:11px;margin-top:12px}
 .sw{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:-.03em;overflow:hidden}
@@ -106,16 +118,17 @@ button{cursor:pointer;border:0;background:none}
 .sw.empty{border:1.5px dashed var(--line)}
 .dshift .t b{display:block;font-weight:600}
 .dshift .t span{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
-.otrow{display:flex;align-items:center;gap:8px;margin-left:auto}
+.otrow{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.otrow small{font-size:10.5px!important;line-height:1}
 .otrow small{font-size:12px;color:var(--ink3)}
 .step{display:flex;align-items:center;background:var(--soft);border-radius:11px}
-.step button{width:34px;height:34px;font-size:18px;font-weight:600;color:var(--ink2)}
+.step button{width:32px;height:32px;font-size:18px;font-weight:600;color:var(--ink2)}
 .step span{min-width:50px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}
-textarea.note{width:100%;margin-top:12px;min-height:64px;resize:vertical;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.4}
+textarea.note{width:100%;margin-top:9px;min-height:40px;max-height:96px;resize:none;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.4}
 textarea.note:focus{outline:none;border-color:var(--ink3)}
 
 /* štětec */
-.brushbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0));z-index:20;padding:8px 0}
+.brushbar{position:relative;flex:none;z-index:20;padding:6px 0}
 .brushbar .wrap{display:flex;align-items:center;gap:8px}
 .bscroll{flex:1;min-width:0;display:flex;gap:7px;overflow-x:auto;padding:6px 2px;scrollbar-width:none}
 .bscroll::-webkit-scrollbar{display:none}
@@ -126,7 +139,7 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 .brushbar::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.94;border-top:1px solid var(--line);z-index:-1}
 
 /* spodní lišta */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.tabbar{position:relative;flex:none;z-index:21;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 .tabbar .wrap{display:grid;grid-template-columns:repeat(4,1fr);height:64px}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--ink3)}
 .tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -211,37 +224,34 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 .chk input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin-top:1px}
 .chk small{display:block;color:var(--ink3);font-size:12px}
 .prev{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--paper);margin-bottom:14px}
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;animation:fade .2s}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (min-width:700px){.ttl h1{font-size:48px}}
+@media (max-width:380px){.ttl h1{font-size:26px}.ttl span{font-size:15px}.dh h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap topwrap">
   <header class="top">
     <button class="navb" id="prev" aria-label="Předchozí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
     <div class="ttl"><h1 id="tName">prosinec</h1><span id="tYear">2026</span></div>
     <button class="pill" id="todayBtn">Dnes</button>
     <button class="navb" id="next" aria-label="Další"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   </header>
-
-  <main id="v-cal">
+</div>
+<main class="view" id="view-cal"><div class="wrap calwrap" id="v-cal">
     <section class="stats" id="stats"></section>
     <div class="dow"><span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span></div>
     <div class="grid" id="grid"></div>
-    <p class="hint" id="hint">Ťuknutím den vybereš, dvojitým ťuknutím zadáš směnu.</p>
     <section class="detail" id="detail" hidden></section>
-  </main>
-
-  <main id="v-year" hidden>
+</div></main>
+<main class="view" id="view-year" hidden><div class="wrap" id="v-year">
     <div class="ygrid" id="ygrid"></div>
     <section class="card" id="ytot"></section>
-  </main>
-
-  <main id="v-set" hidden></main>
-</div>
+</div></main>
+<main class="view" id="view-set" hidden><div class="wrap" id="v-set"></div></main>
 
 <div class="brushbar" id="brushbar" hidden><div class="wrap"><div class="bscroll" id="bscroll"></div><button class="done" id="brushDone">Hotovo</button></div></div>
 
@@ -382,24 +392,25 @@ function renderGrid(){
       <span class="n">${d}</span>${t?`<b class="s${t.short.length>2?' l3':t.short.length>1?' l2':''}">${esc(t.short)}</b>`:''}${e.note?'<i class="dot"></i>':''}${+e.ot?`<em class="ot">+${hm(+e.ot)}</em>`:''}</div>`;
   }
   g.innerHTML=h;
-  document.getElementById('hint').hidden=!!brush||Object.keys(S.days).length>3;
+  const rows=Math.ceil((first+dim(cy,cm))/7);g.style.setProperty('--rows',rows);g.style.maxHeight=(rows*72)+'px';g.style.minHeight=(rows*44+(rows-1)*5)+'px';
 }
 function renderDetail(){
   const box=document.getElementById('detail');
   if(!sel||sel.slice(0,7)!==ymKey(cy,cm)||brush){box.hidden=true;return;}
   const dt=parseK(sel),e=S.days[sel]||{},t=typeOf(e.t),hol=holName(sel);
   box.hidden=false;
-  box.innerHTML=`<div class="dh"><div><h2>${DN[dt.getDay()][0].toUpperCase()+DN[dt.getDay()].slice(1)} ${dt.getDate()}. ${MG[dt.getMonth()]}</h2>${hol?`<small>${esc(hol)}</small>`:''}</div>
-     <button class="pill" id="chg">${t?'Změnit směnu':'Zadat směnu'}</button></div>
-   <div class="dshift">${t?`<span class="sw${t.short.length>2?' l3':''}" style="background:${t.color};color:${textOn(t.color)}">${esc(t.short)}</span><div class="t"><b>${esc(t.name)}</b><span>${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)+' · '+fh(t.hours)+' h'}</span></div>`
-      :`<span class="sw empty"></span><div class="t"><b style="color:var(--ink3);font-weight:500">Bez směny</b></div>`}
-     <div class="otrow"><small>Přesčas</small><div class="step"><button id="otm" aria-label="Ubrat 15 minut">−</button><span id="otv">${hm(+e.ot||0)}</span><button id="otp" aria-label="Přidat 15 minut">+</button></div></div></div>
-   <textarea class="note" id="note" placeholder="Poznámka ke dni…" rows="2">${esc(e.note||'')}</textarea>`;
+  const shiftTxt=t?`${esc(t.name)} · ${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}`:'Dvojitým ťuknutím na den zadáš směnu';
+  box.innerHTML=`<div class="dh">
+     ${t?`<button class="sw${t.short.length>2?' l3':''}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
+     <div class="t"><h2>${DN[dt.getDay()][0].toUpperCase()+DN[dt.getDay()].slice(1)} ${dt.getDate()}. ${MG[dt.getMonth()]}${hol?` <small>· ${esc(hol)}</small>`:''}</h2><div class="sub">${shiftTxt}</div></div>
+     <div class="otrow"><div class="step"><button id="otm" aria-label="Ubrat 15 minut">−</button><span id="otv">${hm(+e.ot||0)}</span><button id="otp" aria-label="Přidat 15 minut">+</button></div><small>přesčas</small></div></div>
+   <textarea class="note" id="note" placeholder="Poznámka ke dni…" rows="1">${esc(e.note||'')}</textarea>`;
   document.getElementById('chg').onclick=()=>openPicker(sel);
   document.getElementById('otm').onclick=()=>setOt(-.25);
   document.getElementById('otp').onclick=()=>setOt(.25);
   const n=document.getElementById('note');
-  n.oninput=()=>{upd(sel,{note:n.value});renderGridSoft();};
+  const grow=()=>{n.style.height='auto';n.style.height=Math.min(96,n.scrollHeight+2)+'px';};grow();
+  n.oninput=()=>{upd(sel,{note:n.value});renderGridSoft();grow();};
 }
 function renderGridSoft(){const el=document.querySelector(`.day[data-k="${sel}"]`);if(!el)return;const has=!!(S.days[sel]&&S.days[sel].note),dot=el.querySelector('.dot');if(has&&!dot)el.insertAdjacentHTML('beforeend','<i class="dot"></i>');if(!has&&dot)dot.remove();}
 function upd(k,patch){
@@ -411,7 +422,7 @@ function upd(k,patch){
 function setOt(d){const v=Math.max(0,Math.round(((+(S.days[sel]||{}).ot||0)+d)*4)/4);upd(sel,{ot:v});renderStats();renderGrid();document.getElementById('otv').textContent=hm(v);}
 function render(){
   renderTitle();
-  for(const v of ['cal','year','set'])document.getElementById('v-'+v).hidden=view!==v;
+  for(const v of ['cal','year','set'])document.getElementById('view-'+v).hidden=view!==v;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===(brush?'brush':view)));
   document.getElementById('todayBtn').hidden=view==='set';
   document.getElementById('prev').style.visibility=document.getElementById('next').style.visibility=view==='set'?'hidden':'visible';
@@ -457,7 +468,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   const v=b.dataset.v;
   if(v==='brush'){view='cal';brush=brush?null:(S.types[0]?S.types[0].id:'erase');if(brush)toast('Vyber směnu dole a ťukej do dnů.');}
   else{view=v;brush=null;}
-  render();window.scrollTo({top:0});
+  render();document.querySelectorAll('.view').forEach(v=>v.scrollTop=0);
 });
 
 /* ── sheety ───────────────────────────────────────────── */
@@ -507,7 +518,7 @@ function renderYear(){
     h+=`<button class="mini${today.slice(0,7)===ymKey(cy,m)?' cur':''}" data-m="${m}"><h3>${MN[m]}<small>${fh(s.done)} / ${fh(s.fond)} h</small></h3><div class="mg">${c}</div></button>`;
   }
   document.getElementById('ygrid').innerHTML=h;
-  document.querySelectorAll('.mini').forEach(b=>b.onclick=()=>{cm=+b.dataset.m;view='cal';render();window.scrollTo({top:0});});
+  document.querySelectorAll('.mini').forEach(b=>b.onclick=()=>{cm=+b.dataset.m;view='cal';render();document.querySelectorAll('.view').forEach(v=>v.scrollTop=0);});
   const u=S.settings.narokUnit,used=vacUsed(cy);
   const rows=[['Odpracováno vč. přesčasů',fh(tot.done)+' h'],['Fond za měsíce se směnami ('+tot.months+')',fh(tot.fond)+' h'],['Rozdíl',(tot.done-tot.fond>=0?'+':'−')+fh(Math.abs(tot.done-tot.fond))+' h'],['Směn',tot.shifts],['Přesčasy',fh(tot.ot)+' h'],['Noční hodiny',fh(tot.night)+' h'],['Víkendové hodiny',fh(tot.wknd)+' h'],['Sváteční hodiny',fh(tot.hol)+' h'],['Dovolená vyčerpáno / nárok',fh(used)+' / '+fh(S.settings.narok)+(u==='h'?' h':' d')],['Školení a cvičení',fh(tot.train)+' h'],['Vedlejší činnost',fh(tot.side)+' h']];
   document.getElementById('ytot').innerHTML=`<h2>Součty za rok ${cy}</h2>${rows.map(([k,v])=>`<div class="row"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}`;
@@ -641,6 +652,8 @@ function importBak(e){
 function applyTheme(){const t=S.settings.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
   const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#111318':'#EEF0F3';}
 applyTheme();render();
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
