@@ -20,7 +20,7 @@
 :root{
   --paper:#EEF0F3; --card:#FFFFFF; --ink:#15171C; --ink2:#5B606B; --ink3:#8E939D;
   --line:#DDE0E6; --soft:#E6E9EE; --hol:#C8362F; --good:#2E8B57; --warn:#C7652A;
-  --ring:#15171C; --scrim:rgba(21,23,28,.38);
+  --ring:#15171C; --scrim:rgba(21,23,28,.38); --vac:#F08A24; --vacd:#B85E0A; --vach:#FFD3AE;
   --display:'Bricolage Grotesque',ui-rounded,'Segoe UI',system-ui,sans-serif;
   --body:'Geist',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color-scheme:light;
@@ -28,11 +28,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#111318; --card:#1A1D23; --ink:#ECEEF2; --ink2:#A3A8B3; --ink3:#6E7480;
   --line:#2A2E36; --soft:#22262D; --hol:#FF7A70; --good:#5CC98A; --warn:#F09A5B;
-  --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); color-scheme:dark}}
+  --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); --vac:#F08A24; --vacd:#FFB26B; --vach:#6B3A12; color-scheme:dark}}
 :root[data-theme="dark"]{
   --paper:#111318; --card:#1A1D23; --ink:#ECEEF2; --ink2:#A3A8B3; --ink3:#6E7480;
   --line:#2A2E36; --soft:#22262D; --hol:#FF7A70; --good:#5CC98A; --warn:#F09A5B;
-  --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); color-scheme:dark}
+  --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); --vac:#F08A24; --vacd:#FFB26B; --vach:#6B3A12; color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:hidden;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 /* chování aplikace: pevná obrazovka, žádné přiblížení, posouvá se jen obsah pohledu */
@@ -53,6 +53,20 @@ button{cursor:pointer;border:0;background:none}
 /* hlavička */
 .top{display:flex;align-items:center;gap:4px;padding:10px 0 10px}
 .ttl{flex:1;min-width:0;line-height:1;display:flex;align-items:baseline;gap:7px;white-space:nowrap;overflow:hidden}
+.ttl{text-align:left;padding:0;cursor:pointer;border-radius:10px}
+.ttl:not(:disabled):active{opacity:.6}
+.ttl .tch{width:18px;height:18px;flex:none;align-self:center;fill:none;stroke:var(--ink3);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;margin-left:-3px}
+.ttl:disabled{cursor:default}.ttl:disabled .tch{display:none}
+/* výběr měsíce */
+.mp-y{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.mp-y b{font-family:var(--display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums}
+.mp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;touch-action:pan-y}
+.mp button{height:66px;border-radius:14px;background:var(--soft);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:9px 11px;text-align:left}
+.mp button b{font-family:var(--display);font-weight:700;font-size:16px;text-transform:lowercase}
+.mp button small{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.mp button.cur{background:var(--ink);color:var(--paper)}.mp button.cur small{color:var(--paper);opacity:.7}
+.mp button.now{box-shadow:inset 0 0 0 2px var(--ink3)}
+.mp .bars{display:flex;gap:2px;height:4px;width:100%}.mp .bars i{border-radius:2px}
 .ttl h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,8.6vw,40px);letter-spacing:-.03em;text-transform:lowercase}
 .ttl span{font-family:var(--display);font-weight:500;font-size:20px;color:var(--ink3)}
 .navb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink2)}
@@ -103,6 +117,7 @@ button{cursor:pointer;border:0;background:none}
 .day .s.l4{font-size:clamp(9px,2.6vw,12.5px);letter-spacing:-.04em}.day .s.l5{font-size:clamp(8.5px,2.6vw,12px);letter-spacing:-.04em}.day .s.l6{font-size:clamp(7.5px,2.3vw,11px);letter-spacing:-.05em}
 .day.two .s.l3{font-size:clamp(9px,2.7vw,12.5px)}.day.two .s.l4{font-size:clamp(8px,2.2vw,10.5px)}.day.two .s.l5,.day.two .s.l6{font-size:clamp(6.5px,1.8vw,9px)}
 .day.has{border-color:transparent}
+.day.two{border:0}
 .day .dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
 /* přesčas: štítek na spodním okraji dlaždice */
 .day .ot{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);line-height:1;font-style:normal;letter-spacing:-.01em;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
@@ -143,19 +158,20 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 
 /* štětec */
 .brushbar{position:relative;flex:none;z-index:20;padding:6px 0}
-.brushbar .wrap{display:flex;align-items:center;gap:8px}
-.bscroll{flex:1;min-width:0;display:flex;gap:7px;overflow-x:auto;padding:6px 2px;scrollbar-width:none}
+.brushbar .wrap{display:flex;align-items:stretch;gap:8px}
+/* štětec: dva řádky, posouvá se do strany až když se nevejde */
+.bscroll{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,40px);grid-auto-columns:max-content;gap:7px;overflow-x:auto;padding:6px 5px;scrollbar-width:none}
 .bscroll::-webkit-scrollbar{display:none}
-.bchip{flex:none;height:40px;min-width:46px;padding:0 12px;border-radius:12px;font-family:var(--display);font-weight:800;font-size:15px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+.bchip{flex:none;height:40px;width:64px;padding:0 4px;white-space:nowrap;overflow:hidden;letter-spacing:-.02em;border-radius:12px;font-family:var(--display);font-weight:800;font-size:15px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .bchip.on{outline:2.5px solid var(--ring);outline-offset:2px}
-.bchip.erase{background:var(--card);border:1.5px dashed var(--ink3);color:var(--ink2);font-family:var(--body);font-weight:600;font-size:13px}
-.brushbar .done{height:40px;padding:0 14px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;flex:none}
+.bchip.l4{font-size:13px}.bchip.l5{font-size:11.5px}.bchip.l6{font-size:10px}
+.brushbar .done{align-self:center;height:87px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-weight:600;flex:none}
 .brushbar::before{content:"";position:absolute;inset:0;background:var(--paper);opacity:.94;border-top:1px solid var(--line);z-index:-1}
 
 /* spodní lišta */
 .tabbar{position:relative;flex:none;z-index:21;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
-.tabbar .wrap{display:grid;grid-template-columns:repeat(4,1fr);height:64px}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--ink3)}
+.tabbar .wrap{display:flex;justify-content:space-evenly;align-items:stretch;height:64px}
+.tab{flex:none;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--ink3)}
 .tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tab.on{color:var(--ink)}
 
@@ -244,6 +260,46 @@ input[type=time]::-webkit-date-and-time-value{text-align:left}
 .chk input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin-top:1px}
 .chk small{display:block;color:var(--ink3);font-size:12px}
 .prev{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--paper);margin-bottom:14px}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px) + 14px);z-index:30;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.fab:active{transform:scale(.94)}
+body.fabon textarea.note{width:calc(100% - 60px)}
+/* plánovač dovolené */
+.vtop{position:sticky;top:0;z-index:3;background:var(--paper);padding:2px 0 10px}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.vbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.vbig b{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;color:var(--vac);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.vbig.neg b{color:var(--hol)}
+.vbig span{color:var(--ink2);font-size:14px}
+.vbig label{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)}
+.vmeter{height:8px;border-radius:4px;background:var(--soft);margin-top:10px;overflow:hidden}
+.vmeter i{display:block;height:100%;background:var(--vac);border-radius:4px;transition:width .25s}
+.vbig.neg+.vmeter i{background:var(--hol)}
+.vhint{font-size:12.5px;color:var(--ink3);margin:10px 2px 0;line-height:1.45}
+.vleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ink2);margin:8px 2px 0}
+.vleg span{display:flex;align-items:center;gap:5px}.vleg i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:4px}
+.vm{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 11px 12px}
+.vm header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.vm header b{font-family:var(--display);font-weight:700;font-size:16px;text-transform:lowercase}
+.vm header small{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}.vm header small.on{color:var(--vacd);font-weight:600}
+.vdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.vdh{font-size:11px;font-weight:600;color:var(--ink3);text-align:center;padding-bottom:2px}
+.vd{position:relative;aspect-ratio:1/.86;border-radius:8px;font-size:13.5px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink);display:grid;place-items:center;touch-action:manipulation}
+.vd.we{background:var(--soft);color:var(--ink2)}
+.vd.h{color:var(--hol);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--hol)}
+.vd.f{background:var(--vac);color:var(--vacink,#fff);font-weight:800;box-shadow:none}
+.vd.hf{background:linear-gradient(135deg,var(--vac) 0 50%,var(--vach) 50% 100%) border-box;color:#fff;font-weight:800;box-shadow:none;color:var(--vacink,#fff)}
+.vd.last{outline:2px solid var(--ring);outline-offset:1px}
+.vd i{position:absolute;left:22%;right:22%;bottom:3px;height:3px;border-radius:2px}
+.vsum{margin-top:12px}
+.vsum table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.vsum th,.vsum td{text-align:left;padding:9px 4px;border-top:1px solid var(--line)}
+.vsum th{font-size:12px;color:var(--ink3);font-weight:600;border-top:0}
+.vsum .n{text-align:right}
+.vsum tfoot td{font-weight:700}
+.vbtns{display:flex;gap:8px;margin:12px 0 4px}
+.vbtns .btn{height:42px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -256,7 +312,7 @@ input[type=time]::-webkit-date-and-time-value{text-align:left}
 <div class="wrap topwrap">
   <header class="top">
     <button class="navb" id="prev" aria-label="Předchozí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
-    <div class="ttl"><h1 id="tName">prosinec</h1><span id="tYear">2026</span></div>
+    <button class="ttl" id="ttl" aria-label="Vybrat měsíc"><h1 id="tName">prosinec</h1><span id="tYear">2026</span></button>
     <button class="pill" id="todayBtn">Dnes</button>
     <button class="navb" id="next" aria-label="Další"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   </header>
@@ -271,14 +327,16 @@ input[type=time]::-webkit-date-and-time-value{text-align:left}
     <div class="ygrid" id="ygrid"></div>
     <section class="card" id="ytot"></section>
 </div></main>
+<main class="view" id="view-vac" hidden><div class="wrap" id="v-vac"></div></main>
 <main class="view" id="view-set" hidden><div class="wrap" id="v-set"></div></main>
 
+<button class="fab" id="fab" aria-label="Štětec – zadávat směny ťukáním" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="brushbar" id="brushbar" hidden><div class="wrap"><div class="bscroll" id="bscroll"></div><button class="done" id="brushDone">Hotovo</button></div></div>
 
 <nav class="tabbar"><div class="wrap">
   <button class="tab on" data-v="cal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Kalendář</button>
-  <button class="tab" data-v="brush"><svg viewBox="0 0 24 24"><path d="M14.5 4.5 19.5 9.5 11 18l-5-5z"/><path d="M6 13c-2 .5-2.5 2.5-2.5 4.5 0 1.5-.5 2-1 2.5 3 .5 6-.5 7.5-2.5"/></svg>Štětec</button>
   <button class="tab" data-v="year"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>Rok</button>
+  <button class="tab" data-v="vac"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Dovolená</button>
   <button class="tab" data-v="set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>Nastavení</button>
 </div></nav>
 
@@ -333,6 +391,7 @@ function holidays(y){
 }
 const holName=k=>holidays(+k.slice(0,4))[k]||'';
 const typeOf=id=>S.types.find(t=>t.id===id);
+const isVac=id=>{const t=typeOf(id);return !!t&&t.cat==='vac';};
 const toMin=s=>{if(!s)return null;const[h,m]=s.split(':').map(Number);return h*60+m;};
 function dur(t){const a=toMin(t.start),b=toMin(t.end);if(a==null||b==null)return 0;let x=b-a;if(x<=0)x+=1440;return x/60;}
 function textOn(hex){const c=hex.replace('#','');const r=parseInt(c.slice(0,2),16),g=parseInt(c.slice(2,4),16),b=parseInt(c.slice(4,6),16);const L=(0.299*r+0.587*g+0.114*b)/255;return L>0.62?'#15171C':'#FFFFFF';}
@@ -359,10 +418,10 @@ function stats(y,m){
     const k=key(y,m,d),e=S.days[k];if(!e)continue;
     o.ot+=+e.ot||0;
     for(const id of [e.t,e.t2]){
-      const t=typeOf(id);if(!t)continue;const h=+t.hours||0;
+      const t=typeOf(id);if(!t)continue;const half=t.cat==='vac'&&e.vh?.5:1,h=(+t.hours||0)*half;
       if(t.fond)o.fondH+=h;
       if(t.cat==='work'){o.shifts++;o.work+=h;}
-      if(t.cat==='vac'){o.vac+=h;o.vacDays++;}
+      if(t.cat==='vac'){o.vac+=h;o.vacDays+=half;}
       if(t.cat==='train')o.train+=h;
       if(t.cat==='side')o.side+=h;
       if(t.cat==='work'||t.cat==='train'){const s=split(k,t);o.night+=s.night;o.wknd+=s.wknd;o.hol+=s.hol;}
@@ -378,9 +437,32 @@ const now=new Date();
 let cy=now.getFullYear(),cm=now.getMonth(),sel=kOf(now),view='cal',brush=null;
 
 /* ── kalendář ─────────────────────────────────────────── */
+function openMonthPicker(){
+  let y=cy;const now=new Date();
+  sheet(`<div class="mp-y"><button class="navb" data-py="-1" aria-label="Předchozí rok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><b id="mpY"></b><button class="navb" data-py="1" aria-label="Další rok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div><div class="mp" id="mpG"></div>`,
+  (s,close)=>{
+    const draw=()=>{s.querySelector('#mpY').textContent=y;
+      s.querySelector('#mpG').innerHTML=MN.map((n,m)=>{
+        // barevný proužek: poměr směn v měsíci
+        const cnt={};for(let d=1;d<=dim(y,m);d++){const e=S.days[key(y,m,d)];if(e)for(const id of [e.t,e.t2])if(typeOf(id))cnt[id]=(cnt[id]||0)+1;}
+        const bars=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id,c])=>`<i style="background:${typeOf(id).color};flex:${c}"></i>`).join('');
+        const st=Object.keys(cnt).length?stats(y,m):null;
+        return `<button data-m="${m}" class="${y===cy&&m===cm?'cur':''}${y===now.getFullYear()&&m===now.getMonth()?' now':''}"><b>${n}</b>${st?`<small>${fh(st.done)} h</small>`:'<small>–</small>'}<span class="bars">${bars}</span></button>`;}).join('');
+      s.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{cy=y;cm=+b.dataset.m;const t=kOf(new Date());sel=t.startsWith(ymKey(cy,cm))?t:null;close();render();});};
+    s.querySelectorAll('[data-py]').forEach(b=>b.onclick=()=>{y+=+b.dataset.py;draw();});
+    // přejetí prstem doleva/doprava mění rok
+    const g=s.querySelector('#mpG');let x0=null,y0=null;
+    g.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;});
+    g.addEventListener('pointerup',e=>{if(x0==null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){y+=dx<0?1:-1;draw();g.dataset.sw='1';setTimeout(()=>delete g.dataset.sw,60);}});
+    g.addEventListener('click',e=>{if(g.dataset.sw){e.stopPropagation();e.preventDefault();}},true);
+    draw();
+  });
+}
+document.getElementById('ttl').onclick=()=>{if(view==='cal')openMonthPicker();};
 function renderTitle(){
-  document.getElementById('tName').textContent=view==='year'?String(cy):view==='set'?'nastavení':MN[cm];
-  document.getElementById('tYear').textContent=view==='cal'?cy:'';
+  document.getElementById('ttl').disabled=view!=='cal';
+  document.getElementById('tName').textContent=view==='year'?String(cy):view==='set'?'nastavení':view==='vac'?'dovolená':MN[cm];
+  document.getElementById('tYear').textContent=view==='cal'||view==='vac'?cy:'';
 }
 function renderStats(){
   const s=stats(cy,cm),u=S.settings.narokUnit,left=S.settings.narok-vacUsed(cy);
@@ -411,8 +493,9 @@ function tile(y,m,d,out){
   const k=key(y,m,d),e=S.days[k]||{},t=typeOf(e.t),t2=typeOf(e.t2),dw=new Date(y,m,d).getDay(),hol=holName(k),today=kOf(new Date());
   const cls=['day',t?'has':'',t2?'two':'',+e.ot?'hasot':'',dw===0||dw===6?'we':'',hol?'hol':'',k===today&&!out?'today':'',k===sel&&!out?'sel':'',out?'out':''].join(' ');
   // dvě směny: úhlopříčně, první vlevo nahoře, druhá vpravo dole
-  const st=t2?`background:linear-gradient(135deg,${t.color} 0 50%,${t2.color} 50% 100%);color:${textOn(t.color)}`:t?`background:${t.color};color:${textOn(t.color)}`:'';
-  const lbl=t2?`<b class="s s1${lcls(t)}">${esc(t.short)}</b><b class="s s2${lcls(t2)}" style="color:${textOn(t2.color)}">${esc(t2.short)}</b>`:t?`<b class="s${lcls(t)}">${esc(t.short)}</b>`:'';
+  const st=t2?`background:linear-gradient(135deg,${t.color} 0 50%,${t2.color} 50% 100%) border-box;color:${textOn(t.color)}`:t?`background:${t.color};color:${textOn(t.color)}`:'';
+  const hv=x=>esc(x.short)+(x.cat==='vac'&&e.vh?'½':'');
+  const lbl=t2?`<b class="s s1${lcls(t)}">${hv(t)}</b><b class="s s2${lcls(t2)}" style="color:${textOn(t2.color)}">${hv(t2)}</b>`:t?`<b class="s${lcls(t)}">${hv(t)}</b>`:'';
   return `<div class="${cls}" data-k="${k}"${out?' data-out="1"':''} style="${st}" role="button" aria-label="${d}. ${MG[m]}${t?', '+esc(t.name):''}${t2?' a '+esc(t2.name):''}${hol?', '+esc(hol):''}">
       <span class="n">${d}</span>${lbl}${e.note?`<i class="dot"></i>`:''}${+e.ot?`<em class="ot">+${otTxt(+e.ot)}</em>`:''}</div>`;
 }
@@ -432,7 +515,7 @@ function renderDetail(){
   if(!sel||sel.slice(0,7)!==ymKey(cy,cm)||brush){box.hidden=true;return;}
   const dt=parseK(sel),e=S.days[sel]||{},t=typeOf(e.t),t2=typeOf(e.t2),hol=holName(sel);
   box.hidden=false;
-  const desc=x=>`${esc(x.name)} · ${x.allday?fh(x.hours)+' h':esc(x.start)+'–'+esc(x.end)}`;
+  const desc=x=>x.cat==='vac'&&e.vh?`${esc(x.name)} · půlden · ${fh(x.hours/2)} h`:`${esc(x.name)} · ${x.allday?fh(x.hours)+' h':esc(x.start)+'–'+esc(x.end)}`;
   const shiftTxt=t?desc(t)+(t2?' + '+desc(t2):''):'Dvojitým ťuknutím na den zadáš směnu';
   box.innerHTML=`<div class="dh">
      ${t?`<button class="sw${lcls(t)}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
@@ -453,6 +536,7 @@ function upd(k,patch){
   const e={...(S.days[k]||{}),...patch};
   if(!e.t&&e.t2){e.t=e.t2;e.t2=null;}
   if(e.t2===e.t)e.t2=null;
+  if(!isVac(e.t)&&!isVac(e.t2))delete e.vh;if(!e.vh)delete e.vh;
   if(!e.t)delete e.t;if(!e.t2)delete e.t2;if(!e.note)delete e.note;if(!+e.ot)delete e.ot;
   if(Object.keys(e).length)S.days[k]=e;else delete S.days[k];
   save();
@@ -460,12 +544,14 @@ function upd(k,patch){
 function setOt(d){const v=Math.max(0,Math.round(((+(S.days[sel]||{}).ot||0)+d)*4)/4);upd(sel,{ot:v});renderStats();renderGrid();document.getElementById('otv').textContent=hm(v);}
 function render(){
   renderTitle();
-  for(const v of ['cal','year','set'])document.getElementById('view-'+v).hidden=view!==v;
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===(brush?'brush':view)));
+  for(const v of ['cal','year','vac','set'])document.getElementById('view-'+v).hidden=view!==v;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const fab=document.getElementById('fab');fab.hidden=view!=='cal'||!!brush;document.body.classList.toggle('fabon',!fab.hidden);
   document.getElementById('todayBtn').hidden=view==='set';
   document.getElementById('prev').style.visibility=document.getElementById('next').style.visibility=view==='set'?'hidden':'visible';
   if(view==='cal'){renderStats();renderGrid();renderDetail();}
   if(view==='year')renderYear();
+  if(view==='vac')renderVac();
   if(view==='set')renderSet();
   renderBrush();
 }
@@ -493,10 +579,10 @@ grid.addEventListener('pointermove',e=>{if(lp.timer&&sx!=null&&Math.hypot(e.clie
 grid.addEventListener('pointercancel',lpCancel);grid.addEventListener('pointerleave',lpCancel);
 grid.addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('.day[data-k]');if(!el||el.dataset.out||brush||lp.fired)return;lpCancel();sel=el.dataset.k;openPicker(el.dataset.k,2);});
 grid.addEventListener('pointerup',e=>{lpCancel();if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)shift(dx<0?1:-1);});
-function shift(n){if(view==='year'){cy+=n;}else{cm+=n;if(cm<0){cm=11;cy--;}if(cm>11){cm=0;cy++;}}render();}
+function shift(n){if(view==='year'||view==='vac'){cy+=n;vacLast=null;}else{cm+=n;if(cm<0){cm=11;cy--;}if(cm>11){cm=0;cy++;}}render();}
 document.getElementById('prev').onclick=()=>shift(-1);
 document.getElementById('next').onclick=()=>shift(1);
-document.getElementById('todayBtn').onclick=()=>{const n=new Date();cy=n.getFullYear();cm=n.getMonth();sel=kOf(n);if(view!=='year')view='cal';render();};
+document.getElementById('todayBtn').onclick=()=>{const n=new Date();cy=n.getFullYear();cm=n.getMonth();sel=kOf(n);if(view==='set')view='cal';render();};
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||document.querySelector('.scrim'))return;if(e.key==='ArrowLeft')shift(-1);if(e.key==='ArrowRight')shift(1);});
 
 function paint(k){
@@ -507,15 +593,14 @@ function paint(k){
 function renderBrush(){
   const bar=document.getElementById('brushbar');bar.hidden=!brush||view!=='cal';document.body.classList.toggle('brushing',!bar.hidden);
   if(bar.hidden)return;
-  document.getElementById('bscroll').innerHTML=S.types.map(t=>`<button class="bchip${brush===t.id?' on':''}" data-b="${t.id}" style="background:${t.color};color:${textOn(t.color)}" title="${esc(t.name)}">${esc(t.short)}</button>`).join('')+`<button class="bchip erase${brush==='erase'?' on':''}" data-b="erase">Guma</button>`;
+  document.getElementById('bscroll').innerHTML=S.types.map(t=>`<button class="bchip${lcls(t)}${brush===t.id?' on':''}" data-b="${t.id}" style="background:${t.color};color:${textOn(t.color)}" title="${esc(t.name)}">${esc(t.short)}</button>`).join('');
 }
 document.getElementById('bscroll').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;brush=b.dataset.b;renderBrush();});
-document.getElementById('brushDone').onclick=()=>{brush=null;render();};
+document.getElementById('brushDone').onclick=()=>{brush=null;const t=kOf(new Date());sel=t.startsWith(ymKey(cy,cm))?t:key(cy,cm,1);render();};
+document.getElementById('fab').onclick=()=>{if(!S.types.length){toast('Nejdřív si v Nastavení přidej směnu.');return;}brush=S.types[0].id;sel=null;render();toast('Vyber směnu a ťukej do dnů. Druhým ťuknutím ji ze dne zase smažeš.');};
 
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
-  const v=b.dataset.v;
-  if(v==='brush'){view='cal';brush=brush?null:(S.types[0]?S.types[0].id:'erase');if(brush)toast('Vyber směnu dole a ťukej do dnů.');}
-  else{view=v;brush=null;}
+  view=b.dataset.v;brush=null;
   render();document.querySelectorAll('.view').forEach(v=>v.scrollTop=0);
 });
 
@@ -557,6 +642,85 @@ function openFond(){
     s.querySelector('[data-ok]').onclick=()=>{const v=parseFloat(String(i.value).replace(',','.'));if(isNaN(v))delete S.fond[ymKey(cy,cm)];else S.fond[ymKey(cy,cm)]=v;save();close();render();};
   });
 }
+
+/* ── plánovač dovolené ───────────────────────────────── */
+// ťuknutí: celý den → půlden → zrušit; podržení (nebo Shift+klik) označí úsek od posledního ťuknutého dne
+let vacLast=null;
+const vacType=()=>S.types.find(t=>t.cat==='vac');
+function vacSlot(e){return isVac(e.t)?'t':isVac(e.t2)?'t2':null;}
+function vacSet(k,mode){ // mode: 'full' | 'half' | 'none'
+  const e=S.days[k]||{},sl=vacSlot(e),vt=vacType();let replaced=null;
+  if(mode==='none'){if(sl)upd(k,{[sl]:null,vh:null});return null;}
+  if(!sl){if(e.t)replaced=typeOf(e.t);upd(k,{t:vt.id,vh:mode==='half'||null});}
+  else upd(k,{vh:mode==='half'||null});
+  return replaced;
+}
+function vacState(k){const e=S.days[k]||{};return vacSlot(e)?(e.vh?'half':'full'):'none';}
+function renderVac(){
+  const box=document.getElementById('v-vac'),vt=vacType(),u=S.settings.narokUnit;
+  if(!vt){box.innerHTML=`<div class="vcard" style="margin-top:6px"><b>Chybí směna druhu Dovolená.</b><p class="vhint" style="margin:6px 0 0">Přidej ji v Nastavení → Směny a jako druh zvol „Dovolená“.</p></div>`;return;}
+  const per=k=>{const st=vacState(k);return st==='none'?0:st==='half'?.5:1;};
+  const unit=d=>u==='h'?d*vt.hours:d;
+  const fmtU=v=>fh(v)+(u==='h'?' h':' d');
+  let usedD=0;const MS=[];
+  for(let m=0;m<12;m++){let c=0;for(let d=1;d<=dim(cy,m);d++)c+=per(key(cy,m,d));usedD+=c;MS.push(c);}
+  const used=unit(usedD),left=S.settings.narok-used;
+  const DH=['Po','Út','St','Čt','Pá','So','Ne'];
+  let months='';
+  for(let m=0;m<12;m++){
+    const off=(new Date(cy,m,1).getDay()+6)%7;let c=DH.map(x=>`<span class="vdh">${x}</span>`).join('')+'<span></span>'.repeat(off);
+    for(let d=1;d<=dim(cy,m);d++){
+      const k=key(cy,m,d),e=S.days[k]||{},st=vacState(k),dw=new Date(cy,m,d).getDay(),hol=holName(k);
+      const other=[e.t,e.t2].map(typeOf).find(t=>t&&t.cat!=='vac');
+      const cls=['vd',dw===0||dw===6?'we':'',hol?'h':'',st==='full'?'f':st==='half'?'hf':'',k===vacLast?'last':''].join(' ');
+      c+=`<button class="${cls}" data-k="${k}"${hol?` title="${esc(hol)}"`:''} aria-label="${d}. ${MG[m]}${hol?', '+esc(hol):''}${st==='full'?', dovolená':st==='half'?', půlden':''}">${d}${other&&st==='none'?`<i style="background:${other.color}"></i>`:''}</button>`;
+    }
+    months+=`<section class="vm"><header><b>${MN[m]}</b><small class="${MS[m]?'on':''}">${MS[m]?fmtU(unit(MS[m])):'–'}</small></header><div class="vdays">${c}</div></section>`;
+  }
+  // souvislé úseky
+  const B=[];let cur=null;
+  for(let dt=new Date(cy,0,1);dt.getFullYear()===cy;dt.setDate(dt.getDate()+1)){const k=kOf(dt),v=per(k);
+    if(v){if(!cur){cur={from:new Date(dt),to:new Date(dt),d:0};B.push(cur);}cur.to=new Date(dt);cur.d+=v;}else cur=null;}
+  const fd=dt=>`${DN[dt.getDay()].slice(0,2)} ${dt.getDate()}. ${dt.getMonth()+1}.`;
+  const sum=B.length?`<table><thead><tr><th>Od</th><th>Do</th><th class="n">${u==='h'?'Hodin':'Dní'}</th></tr></thead><tbody>${B.map(b=>`<tr><td>${fd(b.from)}</td><td>${fd(b.to)}</td><td class="n">${fh(unit(b.d))}</td></tr>`).join('')}</tbody>
+     <tfoot><tr><td colspan="2">Celkem čerpáno</td><td class="n">${fmtU(used)}</td></tr></tfoot></table>`:'<p class="vhint" style="margin:4px 0 0">Zatím nemáš naplánovanou žádnou dovolenou.</p>';
+  box.style.setProperty('--vac',vt.color);box.style.setProperty('--vacd',vt.color);box.style.setProperty('--vach',`color-mix(in srgb, ${vt.color} 35%, var(--card))`);box.style.setProperty('--vacink',textOn(vt.color));
+  box.innerHTML=`<div class="vtop"><div class="vcard">
+     <div class="vbig${left<0?' neg':''}"><b>${fh(left)}</b><span>${u==='h'?'h':'dní'} zbývá z ${fh(S.settings.narok)}</span>
+       <label for="vnr">Nárok <input class="inp num" id="vnr" type="number" step="0.5" min="0" inputmode="decimal" value="${S.settings.narok}" style="width:76px;height:34px"></label></div>
+     <div class="vmeter"><i style="width:${Math.min(100,S.settings.narok?used/S.settings.narok*100:0)}%"></i></div></div></div>
+   <p class="vhint">Ťuknutím: celý den → půlden → zrušit. Podržením dne označíš celý úsek od naposledy ťuknutého dne. Dovolená se zapíše do kalendáře jako „${esc(vt.name)}“ a nahradí směnu, která v ten den byla.</p>
+   <div class="vleg"><span><i style="background:var(--vac)"></i>Dovolená</span><span><i style="background:linear-gradient(135deg,var(--vac) 0 50%,var(--vach) 50%)"></i>Půlden</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--hol)"></i>Svátek</span><span><i style="background:var(--soft)"></i>Víkend</span><span><i style="background:linear-gradient(var(--card) 70%,var(--ink3) 70%)"></i>Naplánovaná směna</span></div>
+   <div class="vgrid" style="margin-top:12px">${months}</div>
+   <section class="card vsum"><h2>Souhrn ${cy}</h2>${sum}
+     <div class="vbtns"><button class="btn" id="vcopy"${B.length?'':' disabled style="opacity:.4"'}>Kopírovat souhrn</button></div></section>`;
+  const nr=document.getElementById('vnr');nr.onchange=()=>{const v=parseFloat(String(nr.value).replace(',','.'));if(v>=0){S.settings.narok=v;save();renderVac();}};
+  document.getElementById('vcopy').onclick=async()=>{
+    const t=[`Dovolená ${cy}`,`Od\tDo\t${u==='h'?'Hodin':'Dní'}`,...B.map(b=>`${fd(b.from)}${cy}\t${fd(b.to)}${cy}\t${fh(unit(b.d))}`),`Čerpáno ${fmtU(used)} z ${fh(S.settings.narok)}, zbývá ${fmtU(left)}`].join('\n');
+    try{await navigator.clipboard.writeText(t);toast('Souhrn zkopírován');}catch(e){toast('Kopírování se nepodařilo');}};
+}
+function vacRange(a,b){
+  const [x,y]=[a,b].sort();let rep=0;
+  for(let dt=parseK(x);kOf(dt)<=y;dt.setDate(dt.getDate()+1)){const k=kOf(dt);if(vacState(k)==='none'&&vacSet(k,'full'))rep++;else if(vacState(k)==='half')vacSet(k,'full');}
+  return rep;
+}
+(function(){
+  const box=document.getElementById('v-vac');const lp={timer:null,fired:false,x:0,y:0};
+  const cancel=()=>{clearTimeout(lp.timer);lp.timer=null;};
+  box.addEventListener('pointerdown',e=>{const b=e.target.closest('.vd');lp.fired=false;if(!b)return;lp.x=e.clientX;lp.y=e.clientY;cancel();
+    lp.timer=setTimeout(()=>{lp.timer=null;if(!vacLast||vacLast===b.dataset.k){toast('Nejdřív ťukni na začátek úseku, pak podrž konec.');lp.fired=true;return;}
+      lp.fired=true;if(navigator.vibrate)navigator.vibrate(12);const r=vacRange(vacLast,b.dataset.k);vacLast=b.dataset.k;renderVac();toast(r?`Úsek označen, nahrazeno směn: ${r}`:'Úsek označen');},500);});
+  box.addEventListener('pointermove',e=>{if(lp.timer&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10)cancel();});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>box.addEventListener(t,cancel));
+  box.addEventListener('contextmenu',e=>{if(e.target.closest('.vd'))e.preventDefault();});
+  box.addEventListener('click',e=>{const b=e.target.closest('.vd');if(!b)return;if(lp.fired){lp.fired=false;return;}const k=b.dataset.k;
+    if(!vacType())return;
+    if(e.shiftKey&&vacLast&&vacLast!==k){const r=vacRange(vacLast,k);vacLast=k;renderVac();if(r)toast(`Nahrazeno směn: ${r}`);return;}
+    const st=vacState(k);let rep=null;
+    if(st==='none')rep=vacSet(k,'full');else if(st==='full')vacSet(k,'half');else vacSet(k,'none');
+    vacLast=k;const top=box.closest('.view').scrollTop;renderVac();box.closest('.view').scrollTop=top;
+    if(rep)toast(`Nahrazena směna ${rep.name}`);});
+})();
 
 /* ── rok ──────────────────────────────────────────────── */
 function renderYear(){
@@ -685,7 +849,7 @@ function exportIcs(){
     if(t.allday||!t.start){const nx=parseK(k);nx.setDate(nx.getDate()+1);L.push(`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${kOf(nx).replace(/-/g,'')}`);}
     else{const a=toMin(t.start),b=toMin(t.end),end=parseK(k);if(b<=a)end.setDate(end.getDate()+1);
       L.push(`DTSTART;TZID=Europe/Prague:${d}T${t.start.replace(':','')}00`,`DTEND;TZID=Europe/Prague:${kOf(end).replace(/-/g,'')}T${t.end.replace(':','')}00`);}
-    L.push(`SUMMARY:${icsT(t.name+(i===0&&+e.ot?` (+${hm(+e.ot)} přesčas)`:''))}`);
+    L.push(`SUMMARY:${icsT(t.name+(t.cat==='vac'&&e.vh?' (půlden)':'')+(i===0&&+e.ot?` (+${hm(+e.ot)} přesčas)`:''))}`);
     if(e.note&&i===0)L.push(`DESCRIPTION:${icsT(e.note)}`);
     L.push('END:VEVENT');}
   }
