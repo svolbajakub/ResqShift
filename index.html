@@ -34,12 +34,12 @@
   --line:#2A2E36; --soft:#22262D; --hol:#FF7A70; --good:#5CC98A; --warn:#F09A5B;
   --ring:#ECEEF2; --scrim:rgba(0,0,0,.55); color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+html,body{overflow-x:hidden;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 /* chování aplikace: pevná obrazovka, žádné přiblížení, posouvá se jen obsah pohledu */
 body{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select{-webkit-user-select:text;user-select:text;font-size:16px}
 .topwrap{width:100%;flex:none}
-.view{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:14px}
+.view{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:14px}
 #view-cal{display:flex;flex-direction:column}
 .calwrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%}
 .calwrap>*{flex:none}
@@ -196,7 +196,7 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 
 /* sheet */
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
-.sheet{background:var(--card);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0));max-height:88vh;overflow:auto;animation:up .2s cubic-bezier(.2,.8,.2,1)}
+.sheet{background:var(--card);width:100%;max-width:560px;overflow-x:hidden;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0));max-height:88vh;overflow:auto;animation:up .2s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:22px;padding-bottom:18px}}
 .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 12px}
 .sheet h3{font-family:var(--display);font-weight:700;font-size:20px;margin-bottom:12px}
@@ -214,7 +214,12 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 .fl{display:block;margin-bottom:12px}
 .fl>span{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:5px;font-weight:500}
 .fl .inp{width:100%}
-.two{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.two{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.two>*{min-width:0}
+/* iOS: pole času má vlastní minimální šířku a přetéká – srovnat na šířku sloupce */
+input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;text-align:left;line-height:36px}
+input[type=time]::-webkit-date-and-time-value{text-align:left}
+.inp{max-width:100%}
 .pal{display:flex;flex-wrap:wrap;gap:7px}
 .pal button{width:32px;height:32px;border-radius:9px}
 .pal button.on{outline:2.5px solid var(--ring);outline-offset:2px}
@@ -582,7 +587,7 @@ function editType(t){
   const used=isNew?0:Object.values(S.days).filter(e=>e.t===t.id).length;
   sheet(`<h3>${isNew?'Nová směna':'Upravit směnu'}</h3>
    <div class="prev"><span class="sw" id="pv" style="width:46px;height:46px;font-size:17px"></span><div><b id="pn"></b><div style="font-size:13px;color:var(--ink2)" id="pt"></div></div></div>
-   <div class="two" style="grid-template-columns:2fr 1fr"><label class="fl"><span>Název</span><input class="inp" id="tn" maxlength="30" value="${esc(t.name)}" placeholder="např. Denní"></label>
+   <div class="two" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="fl"><span>Název</span><input class="inp" id="tn" maxlength="30" value="${esc(t.name)}" placeholder="např. Denní"></label>
      <label class="fl"><span>Zkratka</span><input class="inp" id="ts" maxlength="3" value="${esc(t.short)}" placeholder="D"></label></div>
    <div class="fl"><span>Barva</span><div class="pal" id="pal">${PAL.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="tc" value="${t.color}" title="Vlastní barva"></div></div>
    <label class="fl"><span>Druh</span><select class="inp" id="tk">${Object.entries(CATS).map(([v,l])=>`<option value="${v}"${t.cat===v?' selected':''}>${l}</option>`).join('')}</select></label>
