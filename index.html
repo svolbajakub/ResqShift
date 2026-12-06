@@ -87,7 +87,12 @@ button{cursor:pointer;border:0;background:none}
 .grid{flex:1 1 auto!important;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(var(--rows,6),minmax(44px,1fr));gap:5px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .day{position:relative;min-height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .08s}
 .day:active{transform:scale(.95)}
-.day.blank{background:transparent;border-color:transparent;cursor:default}
+.day.out{opacity:.32;filter:saturate(.6)}
+.day.out.we:not(.has){background:var(--soft)}
+.day.two .s{position:absolute;inset:auto;display:block;font-size:clamp(11px,3.4vw,15px);letter-spacing:-.03em;line-height:1;transform:translate(-50%,-50%)}
+.day.two .s1{left:34%;top:46%}
+.day.two .s2{left:70%;top:74%}
+.day.two .dot{bottom:auto;top:auto;bottom:5px;left:6px;right:auto}
 .day.we:not(.has){background:var(--soft);border-color:transparent}
 .day .n{position:absolute;top:4px;left:6px;font-size:10.5px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;opacity:.85}
 .day.hol .n{color:var(--hol);opacity:1}
@@ -105,11 +110,14 @@ button{cursor:pointer;border:0;background:none}
 /* detail dne */
 .detail{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:11px 12px}
 .dh{display:flex;align-items:center;gap:10px}
-.dh h2{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.2}
+.dh h2{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dh small{font-size:12px;color:var(--hol);font-weight:500}
 .dh .t{flex:1;min-width:0}
 .dh .sub{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dh .sw{width:42px;height:42px;font-size:16px;cursor:pointer}
+.dh .sw2{width:30px;height:30px;font-size:12px;border-radius:9px;margin-left:-4px}
+.dh .sw2.empty{font-size:17px}
+.dh .sw2.l3{font-size:9.5px}
 .dh .sw.empty{font-family:var(--body);font-weight:400;font-size:22px;color:var(--ink3)}
 .dh .pill{margin:0 0 0 auto;flex:none}
 .dshift{display:flex;align-items:center;gap:11px;margin-top:12px}
@@ -207,6 +215,7 @@ textarea.note:focus{outline:none;border-color:var(--ink3)}
 .pk span{font-size:12.5px;font-weight:500;line-height:1.2}
 .pk em{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums}
 .pk.cur{outline:2.5px solid var(--ring);outline-offset:2px}
+.tip{font-size:12.5px;color:var(--ink3);margin-top:10px}
 .sbtns{display:flex;gap:8px;margin-top:14px}
 .btn{flex:1;height:46px;border-radius:13px;font-weight:600;background:var(--soft)}
 .btn.pri{background:var(--ink);color:var(--paper)}
@@ -343,13 +352,15 @@ function stats(y,m){
   for(let d=1;d<=dim(y,m);d++){
     const k=key(y,m,d),e=S.days[k];if(!e)continue;
     o.ot+=+e.ot||0;
-    const t=typeOf(e.t);if(!t)continue;const h=+t.hours||0;
-    if(t.fond)o.fondH+=h;
-    if(t.cat==='work'){o.shifts++;o.work+=h;}
-    if(t.cat==='vac'){o.vac+=h;o.vacDays++;}
-    if(t.cat==='train')o.train+=h;
-    if(t.cat==='side')o.side+=h;
-    if(t.cat==='work'||t.cat==='train'){const s=split(k,t);o.night+=s.night;o.wknd+=s.wknd;o.hol+=s.hol;}
+    for(const id of [e.t,e.t2]){
+      const t=typeOf(id);if(!t)continue;const h=+t.hours||0;
+      if(t.fond)o.fondH+=h;
+      if(t.cat==='work'){o.shifts++;o.work+=h;}
+      if(t.cat==='vac'){o.vac+=h;o.vacDays++;}
+      if(t.cat==='train')o.train+=h;
+      if(t.cat==='side')o.side+=h;
+      if(t.cat==='work'||t.cat==='train'){const s=split(k,t);o.night+=s.night;o.wknd+=s.wknd;o.hol+=s.hol;}
+    }
   }
   o.fond=fondOf(y,m);o.done=o.fondH+o.ot;o.diff=o.done-o.fond;
   return o;
@@ -386,31 +397,42 @@ function renderStats(){
   const fb=document.getElementById('fondBtn');fb.onclick=tg;fb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}};
   document.getElementById('fondEdit').onclick=openFond;
 }
+const lcls=t=>t.short.length>2?' l3':t.short.length>1?' l2':'';
+function tile(y,m,d,out){
+  const k=key(y,m,d),e=S.days[k]||{},t=typeOf(e.t),t2=typeOf(e.t2),dw=new Date(y,m,d).getDay(),hol=holName(k),today=kOf(new Date());
+  const cls=['day',t?'has':'',t2?'two':'',dw===0||dw===6?'we':'',hol?'hol':'',k===today&&!out?'today':'',k===sel&&!out?'sel':'',out?'out':''].join(' ');
+  // dvě směny: úhlopříčně, první vlevo nahoře, druhá vpravo dole
+  const st=t2?`background:linear-gradient(135deg,${t.color} 0 50%,${t2.color} 50% 100%);color:${textOn(t.color)}`:t?`background:${t.color};color:${textOn(t.color)}`:'';
+  const lbl=t2?`<b class="s s1">${esc(t.short)}</b><b class="s s2" style="color:${textOn(t2.color)}">${esc(t2.short)}</b>`:t?`<b class="s${lcls(t)}">${esc(t.short)}</b>`:'';
+  return `<div class="${cls}" data-k="${k}"${out?' data-out="1"':''} style="${st}" role="button" aria-label="${d}. ${MG[m]}${t?', '+esc(t.name):''}${t2?' a '+esc(t2.name):''}${hol?', '+esc(hol):''}">
+      <span class="n">${d}</span>${lbl}${e.note?`<i class="dot"${t2?` style="color:${textOn(t2.color)}"`:''}></i>`:''}${+e.ot?`<em class="ot">+${hm(+e.ot)}</em>`:''}</div>`;
+}
 function renderGrid(){
-  const g=document.getElementById('grid'),first=(new Date(cy,cm,1).getDay()+6)%7,today=kOf(new Date());
-  let h='';for(let i=0;i<first;i++)h+='<div class="day blank"></div>';
-  for(let d=1;d<=dim(cy,cm);d++){
-    const k=key(cy,cm,d),e=S.days[k]||{},t=typeOf(e.t),dw=new Date(cy,cm,d).getDay(),hol=holName(k);
-    const cls=['day',t?'has':'',dw===0||dw===6?'we':'',hol?'hol':'',k===today?'today':'',k===sel?'sel':''].join(' ');
-    const st=t?`background:${t.color};color:${textOn(t.color)}`:'';
-    h+=`<div class="${cls}" data-k="${k}" style="${st}" role="button" aria-label="${d}. ${MG[cm]}${t?', '+esc(t.name):''}${hol?', '+esc(hol):''}">
-      <span class="n">${d}</span>${t?`<b class="s${t.short.length>2?' l3':t.short.length>1?' l2':''}">${esc(t.short)}</b>`:''}${e.note?'<i class="dot"></i>':''}${+e.ot?`<em class="ot">+${hm(+e.ot)}</em>`:''}</div>`;
-  }
+  const g=document.getElementById('grid'),first=(new Date(cy,cm,1).getDay()+6)%7,n=dim(cy,cm);
+  const py=cm?cy:cy-1,pm=cm?cm-1:11,ny=cm<11?cy:cy+1,nm=cm<11?cm+1:0,pd=dim(py,pm);
+  let h='';
+  for(let i=first;i>0;i--)h+=tile(py,pm,pd-i+1,true);
+  for(let d=1;d<=n;d++)h+=tile(cy,cm,d,false);
+  const rows=Math.ceil((first+n)/7);
+  for(let d=1;d<=rows*7-first-n;d++)h+=tile(ny,nm,d,true);
   g.innerHTML=h;
-  const rows=Math.ceil((first+dim(cy,cm))/7);g.style.setProperty('--rows',rows);g.style.maxHeight=(rows*72)+'px';g.style.minHeight=(rows*44+(rows-1)*5)+'px';
+  g.style.setProperty('--rows',rows);g.style.maxHeight=(rows*72)+'px';g.style.minHeight=(rows*44+(rows-1)*5)+'px';
 }
 function renderDetail(){
   const box=document.getElementById('detail');
   if(!sel||sel.slice(0,7)!==ymKey(cy,cm)||brush){box.hidden=true;return;}
-  const dt=parseK(sel),e=S.days[sel]||{},t=typeOf(e.t),hol=holName(sel);
+  const dt=parseK(sel),e=S.days[sel]||{},t=typeOf(e.t),t2=typeOf(e.t2),hol=holName(sel);
   box.hidden=false;
-  const shiftTxt=t?`${esc(t.name)} · ${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}`:'Dvojitým ťuknutím na den zadáš směnu';
+  const desc=x=>`${esc(x.name)} · ${x.allday?fh(x.hours)+' h':esc(x.start)+'–'+esc(x.end)}`;
+  const shiftTxt=t?desc(t)+(t2?' + '+desc(t2):''):'Dvojitým ťuknutím na den zadáš směnu';
   box.innerHTML=`<div class="dh">
      ${t?`<button class="sw${t.short.length>2?' l3':''}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
+     ${t?(t2?`<button class="sw sw2${t2.short.length>2?' l3':''}" id="chg2" style="background:${t2.color};color:${textOn(t2.color)}" aria-label="Změnit druhou směnu">${esc(t2.short)}</button>`:`<button class="sw sw2 empty" id="chg2" aria-label="Přidat druhou směnu" title="Druhá směna">+</button>`):''}
      <div class="t"><h2>${DN[dt.getDay()][0].toUpperCase()+DN[dt.getDay()].slice(1)} ${dt.getDate()}. ${MG[dt.getMonth()]}${hol?` <small>· ${esc(hol)}</small>`:''}</h2><div class="sub">${shiftTxt}</div></div>
      <div class="otrow"><div class="step"><button id="otm" aria-label="Ubrat 15 minut">−</button><span id="otv">${hm(+e.ot||0)}</span><button id="otp" aria-label="Přidat 15 minut">+</button></div><small>přesčas</small></div></div>
    <textarea class="note" id="note" placeholder="Poznámka ke dni…" rows="1">${esc(e.note||'')}</textarea>`;
   document.getElementById('chg').onclick=()=>openPicker(sel);
+  const c2=document.getElementById('chg2');if(c2)c2.onclick=()=>openPicker(sel,2);
   document.getElementById('otm').onclick=()=>setOt(-.25);
   document.getElementById('otp').onclick=()=>setOt(.25);
   const n=document.getElementById('note');
@@ -420,7 +442,9 @@ function renderDetail(){
 function renderGridSoft(){const el=document.querySelector(`.day[data-k="${sel}"]`);if(!el)return;const has=!!(S.days[sel]&&S.days[sel].note),dot=el.querySelector('.dot');if(has&&!dot)el.insertAdjacentHTML('beforeend','<i class="dot"></i>');if(!has&&dot)dot.remove();}
 function upd(k,patch){
   const e={...(S.days[k]||{}),...patch};
-  if(!e.t)delete e.t;if(!e.note)delete e.note;if(!+e.ot)delete e.ot;
+  if(!e.t&&e.t2){e.t=e.t2;e.t2=null;}
+  if(e.t2===e.t)e.t2=null;
+  if(!e.t)delete e.t;if(!e.t2)delete e.t2;if(!e.note)delete e.note;if(!+e.ot)delete e.ot;
   if(Object.keys(e).length)S.days[k]=e;else delete S.days[k];
   save();
 }
@@ -441,6 +465,8 @@ function render(){
 const grid=document.getElementById('grid');let last={k:null,t:0};
 grid.addEventListener('click',ev=>{
   const el=ev.target.closest('.day[data-k]');if(!el)return;const k=el.dataset.k;
+  if(lp.fired){lp.fired=false;return;}
+  if(el.dataset.out){const d=parseK(k);cy=d.getFullYear();cm=d.getMonth();sel=k;render();return;}
   if(brush){paint(k);return;}
   const t=Date.now();
   if(last.k===k&&t-last.t<380){last={k:null,t:0};openPicker(k);return;}
@@ -448,8 +474,16 @@ grid.addEventListener('click',ev=>{
   if(sel!==k){sel=k;document.querySelectorAll('.day.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');renderDetail();}
 });
 let sx=null,sy=null;
-grid.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;});
-grid.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)shift(dx<0?1:-1);});
+// dlouhé podržení (0,5 s) na dni otevře výběr druhé směny
+const lp={timer:null,fired:false};
+const lpCancel=()=>{clearTimeout(lp.timer);lp.timer=null;};
+grid.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;lp.fired=false;
+  const el=e.target.closest('.day[data-k]');if(!el||el.dataset.out||brush)return;
+  lpCancel();lp.timer=setTimeout(()=>{lp.fired=true;lp.timer=null;if(navigator.vibrate)navigator.vibrate(12);sel=el.dataset.k;openPicker(el.dataset.k,2);},500);});
+grid.addEventListener('pointermove',e=>{if(lp.timer&&sx!=null&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)lpCancel();});
+grid.addEventListener('pointercancel',lpCancel);grid.addEventListener('pointerleave',lpCancel);
+grid.addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('.day[data-k]');if(!el||el.dataset.out||brush||lp.fired)return;lpCancel();sel=el.dataset.k;openPicker(el.dataset.k,2);});
+grid.addEventListener('pointerup',e=>{lpCancel();if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)shift(dx<0?1:-1);});
 function shift(n){if(view==='year'){cy+=n;}else{cm+=n;if(cm<0){cm=11;cy--;}if(cm>11){cm=0;cy++;}}render();}
 document.getElementById('prev').onclick=()=>shift(-1);
 document.getElementById('next').onclick=()=>shift(1);
@@ -458,7 +492,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
 
 function paint(k){
   const cur=(S.days[k]||{}).t;
-  if(brush==='erase')upd(k,{t:null});else upd(k,{t:cur===brush?null:brush});
+  if(brush==='erase')upd(k,{t:null,t2:null});else upd(k,{t:cur===brush?null:brush});
   renderGrid();renderStats();
 }
 function renderBrush(){
@@ -488,14 +522,18 @@ function sheet(html,onMount){
 function uiConfirm(title,text,okLabel='Smazat'){return new Promise(res=>{sheet(`<h3>${esc(title)}<small>${esc(text)}</small></h3><div class="sbtns"><button class="btn" data-x>Zrušit</button><button class="btn pri" data-ok>${esc(okLabel)}</button></div>`,(s,close)=>{s.querySelector('[data-x]').onclick=()=>{close();res(false);};s.querySelector('[data-ok]').onclick=()=>{close();res(true);};});});}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400);}
 
-function openPicker(k){
-  const dt=parseK(k),cur=(S.days[k]||{}).t;
-  sheet(`<h3>${dt.getDate()}. ${MG[dt.getMonth()]}<small>${DN[dt.getDay()]}${holName(k)?' · '+esc(holName(k)):''}</small></h3>
-    <div class="pick">${S.types.map(t=>`<button class="pk${t.id===cur?' cur':''}" data-t="${t.id}" style="background:${t.color};color:${textOn(t.color)}"><b>${esc(t.short)}</b><span>${esc(t.name)}</span><em>${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}</em></button>`).join('')}</div>
-    <div class="sbtns"><button class="btn red" data-clr ${cur?'':'disabled style="opacity:.4"'}>Smazat směnu</button><button class="btn" data-x>Zavřít</button></div>`,
+function openPicker(k,slot=1){
+  const dt=parseK(k),e=S.days[k]||{};
+  if(slot===2&&!e.t)slot=1;
+  const fld=slot===2?'t2':'t',cur=e[fld];
+  const first=typeOf(e.t);
+  sheet(`<h3>${slot===2?'Druhá směna dne':dt.getDate()+'. '+MG[dt.getMonth()]}<small>${slot===2?`${dt.getDate()}. ${MG[dt.getMonth()]} · první je ${esc(first.name)}`:DN[dt.getDay()]+(holName(k)?' · '+esc(holName(k)):'')}</small></h3>
+    <div class="pick">${S.types.map(t=>`<button class="pk${t.id===cur?' cur':''}" data-t="${t.id}" style="background:${t.color};color:${textOn(t.color)}"${slot===2&&t.id===e.t?' disabled style="opacity:.35"':''}><b>${esc(t.short)}</b><span>${esc(t.name)}</span><em>${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}</em></button>`).join('')}</div>
+    ${slot===1&&e.t?`<p class="tip">${e.t2?'Druhou směnu změníš dlouhým podržením dne.':'Druhou směnu do stejného dne přidáš dlouhým podržením dne.'}</p>`:''}
+    <div class="sbtns"><button class="btn red" data-clr ${cur?'':'disabled style="opacity:.4"'}>${slot===2?'Odebrat druhou':'Smazat směnu'}</button><button class="btn" data-x>Zavřít</button></div>`,
   (s,close)=>{
-    s.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{upd(k,{t:b.dataset.t});sel=k;close();render();});
-    s.querySelector('[data-clr]').onclick=()=>{upd(k,{t:null});close();render();};
+    s.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{upd(k,{[fld]:b.dataset.t});sel=k;close();render();});
+    s.querySelector('[data-clr]').onclick=()=>{upd(k,{[fld]:null});close();render();};
     s.querySelector('[data-x]').onclick=close;
   });
 }
@@ -519,7 +557,7 @@ function renderYear(){
     const s=stats(cy,m),has=Object.keys(S.days).some(k=>k.startsWith(ymKey(cy,m)));for(const x in tot)if(has||!['fond'].includes(x))tot[x]+=s[x];if(has)tot.months++;
     const first=(new Date(cy,m,1).getDay()+6)%7;let c='';
     for(let i=0;i<first;i++)c+='<i class="b"></i>';
-    for(let d=1;d<=dim(cy,m);d++){const k=key(cy,m,d),t=typeOf((S.days[k]||{}).t);c+=`<i${holName(k)?' class="h"':''}${t?` style="background:${t.color}"`:''}></i>`;}
+    for(let d=1;d<=dim(cy,m);d++){const k=key(cy,m,d),e=S.days[k]||{},t=typeOf(e.t),t2=typeOf(e.t2);c+=`<i${holName(k)?' class="h"':''}${t2?` style="background:linear-gradient(135deg,${t.color} 0 50%,${t2.color} 50% 100%)"`:t?` style="background:${t.color}"`:''}></i>`;}
     h+=`<button class="mini${today.slice(0,7)===ymKey(cy,m)?' cur':''}" data-m="${m}"><h3>${MN[m]}<small>${fh(s.done)} / ${fh(s.fond)} h</small></h3><div class="mg">${c}</div></button>`;
   }
   document.getElementById('ygrid').innerHTML=h;
@@ -584,7 +622,7 @@ function dragType(e){
 }
 function editType(t){
   const isNew=!t;t=t?clone(t):{id:'t'+Date.now().toString(36),name:'',short:'',color:PAL[5],cat:'work',start:'07:00',end:'19:00',hours:12,fond:true};
-  const used=isNew?0:Object.values(S.days).filter(e=>e.t===t.id).length;
+  const used=isNew?0:Object.values(S.days).filter(e=>e.t===t.id||e.t2===t.id).length;
   sheet(`<h3>${isNew?'Nová směna':'Upravit směnu'}</h3>
    <div class="prev"><span class="sw" id="pv" style="width:46px;height:46px;font-size:17px"></span><div><b id="pn"></b><div style="font-size:13px;color:var(--ink2)" id="pt"></div></div></div>
    <div class="two" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="fl"><span>Název</span><input class="inp" id="tn" maxlength="30" value="${esc(t.name)}" placeholder="např. Denní"></label>
@@ -620,7 +658,7 @@ function editType(t){
       const i=S.types.findIndex(x=>x.id===t.id);if(i>=0)S.types[i]=t;else S.types.push(t);save();close();render();};
     const del=s.querySelector('[data-del]');
     if(del)del.onclick=async()=>{close();if(!await uiConfirm(`Smazat směnu „${t.name}“?`,used?`Je zadaná u ${used} dnů. Z těch dnů zmizí, poznámky a přesčasy zůstanou.`:'Zatím není zadaná u žádného dne.'))return;
-      S.types=S.types.filter(x=>x.id!==t.id);for(const k in S.days)if(S.days[k].t===t.id)upd(k,{t:null});save();render();};
+      S.types=S.types.filter(x=>x.id!==t.id);for(const k in S.days){if(S.days[k].t2===t.id)upd(k,{t2:null});if(S.days[k]&&S.days[k].t===t.id)upd(k,{t:null});}save();render();};
   });
 }
 
@@ -632,14 +670,15 @@ function exportIcs(){
   const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   let n=0;
   for(const k of Object.keys(S.days).sort()){
-    if(!k.startsWith(cy+'-'))continue;const e=S.days[k],t=typeOf(e.t);if(!t||t.cat==='off')continue;n++;
+    if(!k.startsWith(cy+'-'))continue;const e=S.days[k];
+    for(const [i,id] of [e.t,e.t2].entries()){const t=typeOf(id);if(!t||t.cat==='off')continue;n++;
     const d=k.replace(/-/g,'');L.push('BEGIN:VEVENT',`UID:${k}-${t.id}@resqshift`,`DTSTAMP:${stamp}`);
     if(t.allday||!t.start){const nx=parseK(k);nx.setDate(nx.getDate()+1);L.push(`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${kOf(nx).replace(/-/g,'')}`);}
     else{const a=toMin(t.start),b=toMin(t.end),end=parseK(k);if(b<=a)end.setDate(end.getDate()+1);
       L.push(`DTSTART;TZID=Europe/Prague:${d}T${t.start.replace(':','')}00`,`DTEND;TZID=Europe/Prague:${kOf(end).replace(/-/g,'')}T${t.end.replace(':','')}00`);}
-    L.push(`SUMMARY:${icsT(t.name+(+e.ot?` (+${hm(+e.ot)} přesčas)`:''))}`);
-    if(e.note)L.push(`DESCRIPTION:${icsT(e.note)}`);
-    L.push('END:VEVENT');
+    L.push(`SUMMARY:${icsT(t.name+(i===0&&+e.ot?` (+${hm(+e.ot)} přesčas)`:''))}`);
+    if(e.note&&i===0)L.push(`DESCRIPTION:${icsT(e.note)}`);
+    L.push('END:VEVENT');}
   }
   L.push('END:VCALENDAR');
   if(!n){toast(`V roce ${cy} zatím nejsou žádné směny.`);return;}
