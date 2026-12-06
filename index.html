@@ -143,7 +143,10 @@ button{cursor:pointer;border:0;background:none}
 .hint{font-size:12px;color:var(--ink3);text-align:center;margin:10px 0 0}
 
 /* detail dne */
-.detail{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:10px;padding:11px 12px}
+/* panel dne ukotvený nad spodní lištou; tlačítko + sedí na jeho horní hraně */
+.dock{flex:none;position:relative;padding:0 0 10px;z-index:15}
+.detail{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+#view-cal .calwrap{padding-bottom:72px}
 .dh{display:flex;align-items:center;gap:10px}
 .dh h2{font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:-.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dh small{font-size:12px;color:var(--hol);font-weight:500}
@@ -280,10 +283,9 @@ input[type=time]::-webkit-date-and-time-value{text-align:left}
 .chk input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin-top:1px}
 .chk small{display:block;color:var(--ink3);font-size:12px}
 .prev{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--paper);margin-bottom:14px}
-.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px) + 14px);z-index:30;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.fab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:-64px;z-index:30;width:54px;height:54px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .fab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .fab:active{transform:scale(.94)}
-body.fabon textarea.note{width:calc(100% - 60px)}
 /* plánovač dovolené */
 .vtop{position:sticky;top:0;z-index:3;background:var(--paper);padding:2px 0 10px}
 .vcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -342,7 +344,6 @@ body.fabon textarea.note{width:calc(100% - 60px)}
     <section class="stats" id="stats"></section>
     <div class="dow"><span>Po</span><span>Út</span><span>St</span><span>Čt</span><span>Pá</span><span>So</span><span>Ne</span></div>
     <div class="grid" id="grid"></div>
-    <section class="detail" id="detail" hidden></section>
 </div></main>
 <main class="view" id="view-year" hidden><div class="wrap" id="v-year">
     <div class="ygrid" id="ygrid"></div>
@@ -351,7 +352,7 @@ body.fabon textarea.note{width:calc(100% - 60px)}
 <main class="view" id="view-vac" hidden><div class="wrap" id="v-vac"></div></main>
 <main class="view" id="view-set" hidden><div class="wrap" id="v-set"></div></main>
 
-<button class="fab" id="fab" aria-label="Štětec – zadávat směny ťukáním" hidden><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="dock" id="dock" hidden><div class="wrap"><section class="detail" id="detail"></section></div><button class="fab" id="fab" aria-label="Štětec – zadávat směny ťukáním"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
 <div class="brushbar" id="brushbar" hidden><div class="wrap"><div class="bscroll" id="bscroll"></div><div class="bside"><button class="undo" id="brushUndo" aria-label="Vrátit poslední krok" disabled><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="done" id="brushDone">Hotovo</button></div></div></div>
 
 <nav class="tabbar"><div class="wrap">
@@ -543,10 +544,11 @@ function renderGrid(){
 function renderDetail(){
   const box=document.getElementById('detail');
   if(!sel||sel.slice(0,7)!==ymKey(cy,cm)||brush){box.hidden=true;return;}
+  box.hidden=false;
   const dt=parseK(sel),e=S.days[sel]||{},t=typeOf(e.t),t2=typeOf(e.t2),hol=holName(sel);
   box.hidden=false;
   const desc=x=>x.cat==='vac'&&e.vh?`${esc(x.name)} · půlden · ${fh(x.hours/2)} h`:`${esc(x.name)} · ${x.allday?fh(x.hours)+' h':esc(x.start)+'–'+esc(x.end)}`;
-  const shiftTxt=t?desc(t)+(t2?' + '+desc(t2):''):'Dvojitým ťuknutím na den zadáš směnu';
+  const shiftTxt=t?desc(t)+(t2?' + '+desc(t2):''):'Bez směny';
   box.innerHTML=`<div class="dh">
      ${t?`<button class="sw${lcls(t)}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
      ${t?(t2?`<button class="sw sw2${lcls(t2)}" id="chg2" style="background:${t2.color};color:${textOn(t2.color)}" aria-label="Změnit druhou směnu">${esc(t2.short)}</button>`:`<button class="sw sw2 empty" id="chg2" aria-label="Přidat druhou směnu" title="Druhá směna">+</button>`):''}
@@ -578,7 +580,7 @@ function render(){
   renderTitle();
   for(const v of ['cal','year','vac','set'])document.getElementById('view-'+v).hidden=view!==v;
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  const fab=document.getElementById('fab');fab.hidden=view!=='cal'||!!brush;document.body.classList.toggle('fabon',!fab.hidden);
+  document.getElementById('dock').hidden=view!=='cal'||!!brush;
   document.getElementById('todayBtn').hidden=view==='set';
   document.getElementById('shareBtn').hidden=view!=='cal';
   document.getElementById('todayNum').textContent=new Date().getDate();
@@ -956,7 +958,12 @@ function importBak(e){
 
 /* ── motiv ────────────────────────────────────────────── */
 function applyTheme(){const t=S.settings.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t);
-  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.querySelector('meta[name=theme-color]').content=dark?'#111318':'#EEF0F3';}
+  syncBar();}
+// barva stavového řádku = skutečná barva pozadí aplikace (ne odhad podle systému)
+function syncBar(){const bg=getComputedStyle(document.body).backgroundColor;const m=document.querySelector('meta[name=theme-color]');if(m.content!==bg)m.content=bg;}
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncBar);}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncBar();});
+window.addEventListener('pageshow',syncBar);
 applyTheme();render();
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
