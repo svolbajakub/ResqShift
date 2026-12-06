@@ -92,16 +92,20 @@ button{cursor:pointer;border:0;background:none}
 .day.two .s{position:absolute;inset:auto;display:block;font-size:clamp(11px,3.4vw,15px);letter-spacing:-.03em;line-height:1;transform:translate(-50%,-50%)}
 .day.two .s1{left:34%;top:46%}
 .day.two .s2{left:70%;top:74%}
-.day.two .dot{bottom:auto;top:auto;bottom:5px;left:6px;right:auto}
+.day.two.hasot .s1{top:38%}
+.day.two.hasot .s2{top:60%}
 .day.we:not(.has){background:var(--soft);border-color:transparent}
 .day .n{position:absolute;top:4px;left:6px;font-size:10.5px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;opacity:.85}
 .day.hol .n{color:var(--hol);opacity:1}
 .day.has.hol .n{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .day .s{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:clamp(16px,5vw,24px);letter-spacing:-.02em;line-height:1}
 .day .s.l2{font-size:clamp(13px,4.1vw,20px)}.day .s.l3{font-size:clamp(10.5px,3.2vw,15px);letter-spacing:-.04em}
+.day .s.l4{font-size:clamp(9px,2.6vw,12.5px);letter-spacing:-.04em}.day .s.l5{font-size:clamp(8.5px,2.6vw,12px);letter-spacing:-.04em}.day .s.l6{font-size:clamp(7.5px,2.3vw,11px);letter-spacing:-.05em}
+.day.two .s.l3{font-size:clamp(9px,2.7vw,12.5px)}.day.two .s.l4{font-size:clamp(8px,2.2vw,10.5px)}.day.two .s.l5,.day.two .s.l6{font-size:clamp(6.5px,1.8vw,9px)}
 .day.has{border-color:transparent}
-.day .dot{position:absolute;bottom:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
-.day .ot{position:absolute;top:4px;right:4px;line-height:1;font-style:normal;letter-spacing:-.02em;font-size:9.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.day .dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+/* přesčas: štítek na spodním okraji dlaždice */
+.day .ot{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);line-height:1;font-style:normal;letter-spacing:-.01em;font-size:10px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
 .day.today{box-shadow:inset 0 0 0 2px var(--ring)}
 .day.has.today{box-shadow:inset 0 0 0 2px var(--card),0 0 0 2px var(--ring)}
 .day.sel{outline:2.5px solid var(--ring);outline-offset:2px}
@@ -117,12 +121,14 @@ button{cursor:pointer;border:0;background:none}
 .dh .sw{width:42px;height:42px;font-size:16px;cursor:pointer}
 .dh .sw2{width:30px;height:30px;font-size:12px;border-radius:9px;margin-left:-4px}
 .dh .sw2.empty{font-size:17px}
-.dh .sw2.l3{font-size:9.5px}
+.dh .sw2.l3{font-size:9.5px}.dh .sw2.l4{font-size:8px}.dh .sw2.l5,.dh .sw2.l6{font-size:6.5px}
 .dh .sw.empty{font-family:var(--body);font-weight:400;font-size:22px;color:var(--ink3)}
 .dh .pill{margin:0 0 0 auto;flex:none}
 .dshift{display:flex;align-items:center;gap:11px;margin-top:12px}
 .sw{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:14px;letter-spacing:-.03em;overflow:hidden}
-.sw.l3{font-size:11px}
+.sw.l3{font-size:11px}.sw.l4{font-size:9px}.sw.l5{font-size:7.5px}.sw.l6{font-size:6.5px}
+.dh .sw.l4{font-size:11px}.dh .sw.l5{font-size:9.5px}.dh .sw.l6{font-size:8px}
+.pk b.l5,.pk b.l6{font-size:17px}
 .sw.empty{border:1.5px dashed var(--line)}
 .dshift .t b{display:block;font-weight:600}
 .dshift .t span{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
@@ -397,15 +403,18 @@ function renderStats(){
   const fb=document.getElementById('fondBtn');fb.onclick=tg;fb.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}};
   document.getElementById('fondEdit').onclick=openFond;
 }
-const lcls=t=>t.short.length>2?' l3':t.short.length>1?' l2':'';
+// celé hodiny „12 h“, jinak „1:15“
+const otTxt=v=>{const m=Math.round(v*60);return m%60?hm(v):(m/60)+' h';};
+// délka zkratky (1–6 znaků) určuje velikost písma
+const lcls=t=>{const n=Math.min(6,[...t.short].length);return n>1?' l'+n:'';};
 function tile(y,m,d,out){
   const k=key(y,m,d),e=S.days[k]||{},t=typeOf(e.t),t2=typeOf(e.t2),dw=new Date(y,m,d).getDay(),hol=holName(k),today=kOf(new Date());
-  const cls=['day',t?'has':'',t2?'two':'',dw===0||dw===6?'we':'',hol?'hol':'',k===today&&!out?'today':'',k===sel&&!out?'sel':'',out?'out':''].join(' ');
+  const cls=['day',t?'has':'',t2?'two':'',+e.ot?'hasot':'',dw===0||dw===6?'we':'',hol?'hol':'',k===today&&!out?'today':'',k===sel&&!out?'sel':'',out?'out':''].join(' ');
   // dvě směny: úhlopříčně, první vlevo nahoře, druhá vpravo dole
   const st=t2?`background:linear-gradient(135deg,${t.color} 0 50%,${t2.color} 50% 100%);color:${textOn(t.color)}`:t?`background:${t.color};color:${textOn(t.color)}`:'';
-  const lbl=t2?`<b class="s s1">${esc(t.short)}</b><b class="s s2" style="color:${textOn(t2.color)}">${esc(t2.short)}</b>`:t?`<b class="s${lcls(t)}">${esc(t.short)}</b>`:'';
+  const lbl=t2?`<b class="s s1${lcls(t)}">${esc(t.short)}</b><b class="s s2${lcls(t2)}" style="color:${textOn(t2.color)}">${esc(t2.short)}</b>`:t?`<b class="s${lcls(t)}">${esc(t.short)}</b>`:'';
   return `<div class="${cls}" data-k="${k}"${out?' data-out="1"':''} style="${st}" role="button" aria-label="${d}. ${MG[m]}${t?', '+esc(t.name):''}${t2?' a '+esc(t2.name):''}${hol?', '+esc(hol):''}">
-      <span class="n">${d}</span>${lbl}${e.note?`<i class="dot"${t2?` style="color:${textOn(t2.color)}"`:''}></i>`:''}${+e.ot?`<em class="ot">+${hm(+e.ot)}</em>`:''}</div>`;
+      <span class="n">${d}</span>${lbl}${e.note?`<i class="dot"></i>`:''}${+e.ot?`<em class="ot">+${otTxt(+e.ot)}</em>`:''}</div>`;
 }
 function renderGrid(){
   const g=document.getElementById('grid'),first=(new Date(cy,cm,1).getDay()+6)%7,n=dim(cy,cm);
@@ -426,8 +435,8 @@ function renderDetail(){
   const desc=x=>`${esc(x.name)} · ${x.allday?fh(x.hours)+' h':esc(x.start)+'–'+esc(x.end)}`;
   const shiftTxt=t?desc(t)+(t2?' + '+desc(t2):''):'Dvojitým ťuknutím na den zadáš směnu';
   box.innerHTML=`<div class="dh">
-     ${t?`<button class="sw${t.short.length>2?' l3':''}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
-     ${t?(t2?`<button class="sw sw2${t2.short.length>2?' l3':''}" id="chg2" style="background:${t2.color};color:${textOn(t2.color)}" aria-label="Změnit druhou směnu">${esc(t2.short)}</button>`:`<button class="sw sw2 empty" id="chg2" aria-label="Přidat druhou směnu" title="Druhá směna">+</button>`):''}
+     ${t?`<button class="sw${lcls(t)}" id="chg" style="background:${t.color};color:${textOn(t.color)}" aria-label="Změnit směnu">${esc(t.short)}</button>`:`<button class="sw empty" id="chg" aria-label="Zadat směnu">+</button>`}
+     ${t?(t2?`<button class="sw sw2${lcls(t2)}" id="chg2" style="background:${t2.color};color:${textOn(t2.color)}" aria-label="Změnit druhou směnu">${esc(t2.short)}</button>`:`<button class="sw sw2 empty" id="chg2" aria-label="Přidat druhou směnu" title="Druhá směna">+</button>`):''}
      <div class="t"><h2>${DN[dt.getDay()][0].toUpperCase()+DN[dt.getDay()].slice(1)} ${dt.getDate()}. ${MG[dt.getMonth()]}${hol?` <small>· ${esc(hol)}</small>`:''}</h2><div class="sub">${shiftTxt}</div></div>
      <div class="otrow"><div class="step"><button id="otm" aria-label="Ubrat 15 minut">−</button><span id="otv">${hm(+e.ot||0)}</span><button id="otp" aria-label="Přidat 15 minut">+</button></div><small>přesčas</small></div></div>
    <textarea class="note" id="note" placeholder="Poznámka ke dni…" rows="1">${esc(e.note||'')}</textarea>`;
@@ -528,7 +537,7 @@ function openPicker(k,slot=1){
   const fld=slot===2?'t2':'t',cur=e[fld];
   const first=typeOf(e.t);
   sheet(`<h3>${slot===2?'Druhá směna dne':dt.getDate()+'. '+MG[dt.getMonth()]}<small>${slot===2?`${dt.getDate()}. ${MG[dt.getMonth()]} · první je ${esc(first.name)}`:DN[dt.getDay()]+(holName(k)?' · '+esc(holName(k)):'')}</small></h3>
-    <div class="pick">${S.types.map(t=>`<button class="pk${t.id===cur?' cur':''}" data-t="${t.id}" style="background:${t.color};color:${textOn(t.color)}"${slot===2&&t.id===e.t?' disabled style="opacity:.35"':''}><b>${esc(t.short)}</b><span>${esc(t.name)}</span><em>${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}</em></button>`).join('')}</div>
+    <div class="pick">${S.types.map(t=>`<button class="pk${t.id===cur?' cur':''}" data-t="${t.id}" style="background:${t.color};color:${textOn(t.color)}"${slot===2&&t.id===e.t?' disabled style="opacity:.35"':''}><b class="${lcls(t).trim()}">${esc(t.short)}</b><span>${esc(t.name)}</span><em>${t.allday?fh(t.hours)+' h':esc(t.start)+'–'+esc(t.end)}</em></button>`).join('')}</div>
     ${slot===1&&e.t?`<p class="tip">${e.t2?'Druhou směnu změníš dlouhým podržením dne.':'Druhou směnu do stejného dne přidáš dlouhým podržením dne.'}</p>`:''}
     <div class="sbtns"><button class="btn red" data-clr ${cur?'':'disabled style="opacity:.4"'}>${slot===2?'Odebrat druhou':'Smazat směnu'}</button><button class="btn" data-x>Zavřít</button></div>`,
   (s,close)=>{
@@ -573,7 +582,7 @@ function renderSet(){
   const st=S.settings;
   document.getElementById('v-set').innerHTML=`
   <div class="sec"><h2>Směny</h2><div class="list">
-    ${S.types.map((t,i)=>`<div class="titem" data-i="${i}"><span class="grip" title="Přetažením změníš pořadí">${IC.grip}</span><span class="sw${t.short.length>2?' l3':''}" style="background:${t.color};color:${textOn(t.color)}">${esc(t.short)}</span>
+    ${S.types.map((t,i)=>`<div class="titem" data-i="${i}"><span class="grip" title="Přetažením změníš pořadí">${IC.grip}</span><span class="sw${lcls(t)}" style="background:${t.color};color:${textOn(t.color)}">${esc(t.short)}</span>
       <div class="t"><b>${esc(t.name)}</b><span>${t.allday?'celý den':esc(t.start)+'–'+esc(t.end)} · ${fh(t.hours)} h · ${CATS[t.cat]}${t.fond?'':' · mimo fond'}</span></div>
       <button class="ib" data-ed="${i}" aria-label="Upravit">${IC.ed}</button></div>`).join('')}
     <button class="addbtn" id="addT">+ Přidat směnu</button></div></div>
@@ -626,7 +635,7 @@ function editType(t){
   sheet(`<h3>${isNew?'Nová směna':'Upravit směnu'}</h3>
    <div class="prev"><span class="sw" id="pv" style="width:46px;height:46px;font-size:17px"></span><div><b id="pn"></b><div style="font-size:13px;color:var(--ink2)" id="pt"></div></div></div>
    <div class="two" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="fl"><span>Název</span><input class="inp" id="tn" maxlength="30" value="${esc(t.name)}" placeholder="např. Denní"></label>
-     <label class="fl"><span>Zkratka</span><input class="inp" id="ts" maxlength="3" value="${esc(t.short)}" placeholder="D"></label></div>
+     <label class="fl"><span>Zkratka</span><input class="inp" id="ts" maxlength="6" value="${esc(t.short)}" placeholder="D"></label></div>
    <div class="fl"><span>Barva</span><div class="pal" id="pal">${PAL.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}<input type="color" id="tc" value="${t.color}" title="Vlastní barva"></div></div>
    <label class="fl"><span>Druh</span><select class="inp" id="tk">${Object.entries(CATS).map(([v,l])=>`<option value="${v}"${t.cat===v?' selected':''}>${l}</option>`).join('')}</select></label>
    <label class="chk"><input type="checkbox" id="ta" ${t.allday?'checked':''}><span>Celý den bez času<small>Např. dovolená nebo volno – počítá se jen zadaný počet hodin</small></span></label>
@@ -641,7 +650,7 @@ function editType(t){
       t.name=$('tn').value.trim();t.short=$('ts').value.trim().toUpperCase();t.cat=$('tk').value;t.allday=$('ta').checked;t.fond=$('tf').checked;
       $('times').hidden=t.allday;$('hOnly').hidden=!t.allday;
       t.start=$('t1').value;t.end=$('t2').value;t.hours=parseFloat(t.allday?$('th2').value:$('th').value)||0;
-      $('pv').style.background=t.color;$('pv').style.color=textOn(t.color);$('pv').textContent=t.short||'?';
+      $('pv').style.background=t.color;$('pv').style.color=textOn(t.color);$('pv').textContent=t.short||'?';const L=[...(t.short||'?')].length;$('pv').style.fontSize=(L<=2?17:L===3?14:L===4?12:10)+'px';
       $('pn').textContent=t.name||'Bez názvu';$('pt').textContent=(t.allday?'celý den':t.start+'–'+t.end)+' · '+fh(t.hours)+' h · '+CATS[t.cat];
       s.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c.toLowerCase()===t.color.toLowerCase()));
     };
